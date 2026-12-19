@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Anroeda — Dynamic Wallpaper</title>
+  <style>
+    :root {
+      --bg-center: #ffffff;
+      --bg-edge: #eceef2;
+      --fg-primary: #111214;
+      --fg-secondary: rgba(17, 18, 20, 0.42);
+      --fg-muted: rgba(17, 18, 20, 0.22);
+      --hairline: rgba(17, 18, 20, 0.08);
+      --accent-dot: #111214;
+      --shadow-rgb: 15, 18, 26;
+      --sheen-color: rgba(255, 255, 255, 0.48);
+      --glow-color: rgba(17, 18, 20, 0.06);
+      --panel-bg: rgba(255, 255, 255, 0.72);
+      --panel-border: rgba(17, 18, 20, 0.1);
+      --panel-text: #111214;
+      --panel-active-bg: #111214;
+      --panel-active-text: #ffffff;
+      --logo-scale: 1;
+    }
+
+    body[data-theme="obsidian"] {
+      --bg-center: #111319;
+      --bg-edge: #060709;
+      --fg-primary: #f2f4f8;
+      --fg-secondary: rgba(242, 244, 248, 0.44);
+      --fg-muted: rgba(242, 244, 248, 0.2);
+      --hairline: rgba(242, 244, 248, 0.08);
+      --accent-dot: #d6e2ff;
+      --shadow-rgb: 0, 0, 0;
+      --sheen-color: rgba(255, 255, 255, 0.35);
+      --glow-color: rgba(180, 205, 255, 0.11);
+      --panel-bg: rgba(18, 20, 26, 0.76);
+      --panel-border: rgba(255, 255, 255, 0.12);
+      --panel-text: #f2f4f8;
+      --panel-active-bg: #f2f4f8;
+      --panel-active-text: #090a0d;
+    }
+
+    body[data-theme="titanium"] {
+      --bg-center: #21242b;
+      --bg-edge: #111317;
+      --fg-primary: #e4e7ed;
+      --fg-secondary: rgba(228, 231, 237, 0.45);
+      --fg-muted: rgba(228, 231, 237, 0.22);
+      --hairline: rgba(228, 231, 237, 0.09);
+      --accent-dot: #9fb4d8;
+      --shadow-rgb: 0, 0, 0;
+      --sheen-color: rgba(255, 255, 255, 0.42);
+      --glow-color: rgba(190, 205, 228, 0.09);
+      --panel-bg: rgba(28, 31, 38, 0.78);
+      --panel-border: rgba(228, 231, 237, 0.14);
+      --panel-text: #e4e7ed;
+      --panel-active-bg: #e4e7ed;
+      --panel-active-text: #14161b;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 46%, var(--bg-center) 0%, var(--bg-edge) 100%);
+      color: var(--fg-primary);
+      font-family: "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
+      transition: background 0.9s ease, color 0.6s ease;
+    }
+
+    /* Background Canvas */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* Ultra-subtle film grain for studio print texture */
+    .grain-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      opacity: 0.028;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Center Stage */
+    .stage {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      perspective: 1100px;
+      pointer-events: none;
+    }
+
+    /* Ambient volumetric halo behind logo */
+    .ambient-halo {
+      position: absolute;
+      width: min(46vw, 460px);
+      height: min(46vw, 460px);
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--glow-color) 0%, transparent 70%);
+      filter: blur(28px);
+      transform: translate3d(0, 0, 0);
+      will-change: transform, opacity;
+      transition: background 0.8s ease;
+    }
+
+    .logo-rig {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transform-style: preserve-3d;
+      will-change: transform;
+      pointer-events: auto;
+      cursor: default;
+    }
+
+    .emblem-wrap {
+      position: relative;
+      width: calc(clamp(138px, 15vw, 244px) * var(--logo-scale));
+      aspect-ratio: 180 / 128;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    /* Physical multi-layer shadow element */
+    .emblem-shadow {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      will-change: transform, filter, opacity;
+    }
+
+    .emblem-shadow rect,
+    .emblem-shadow polygon {
+      fill: rgba(var(--shadow-rgb), 0.3);
+    }
+
+    .emblem-shadow path {
+      fill: none;
+      stroke: rgba(var(--shadow-rgb), 0.3);
+    }
+
+    /* Main crisp vector emblem */
+    .emblem-main {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: block;
+      overflow: visible;
+    }
+
+    .emblem-fill {
+      fill: var(--fg-primary);
+      transition: fill 0.6s ease;
+    }
+
+    .emblem-stroke {
+      fill: none;
+      stroke: var(--fg-primary);
+      transition: stroke 0.6s ease;
+    }
+
+    /* Intro reveal animation */
+    @keyframes stageFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .stage-inner {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: stageFadeIn 1.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Brand Wordmark */
+    .brand-wordmark {
+      margin-top: calc(clamp(22px, 2.8vw, 38px) * var(--logo-scale));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+
+    .brand-wordmark.is-hidden {
+      opacity: 0;
+      transform: translateY(6px);
+      pointer-events: none;
+    }
+
+    .wordmark-text {
+      font-size: calc(clamp(11px, 0.95vw, 15px) * max(0.85, var(--logo-scale)));
+      font-weight: 500;
+      letter-spacing: 0.62em;
+      padding-left: 0.62em; /* optical centering for letter-spacing */
+      text-transform: uppercase;
+      color: var(--fg-secondary);
+      transition: color 0.6s ease;
+    }
+
+    .wordmark-rule {
+      width: 22px;
+      height: 1px;
+      background: var(--hairline);
+      transition: width 0.6s ease, background 0.6s ease;
+    }
+
+    .logo-rig:hover .wordmark-rule {
+      width: 44px;
+    }
+
+    /* Minimal Studio HUD (corners & bottom clock) */
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      padding: clamp(24px, 3.2vw, 48px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: opacity 0.5s ease;
+    }
+
+    .hud-layer.is-hidden {
+      opacity: 0;
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+      font-weight: 500;
+    }
+
+    .hud-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent-dot);
+      opacity: 0.55;
+      box-shadow: 0 0 8px var(--glow-color);
+      animation: dotBreath 3.6s ease-in-out infinite;
+    }
+
+    @keyframes dotBreath {
+      0%, 100% { opacity: 0.28; transform: scale(0.9); }
+      50% { opacity: 0.78; transform: scale(1.15); }
+    }
+
+    .hud-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+    }
+
+    .clock-block {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .clock-time {
+      font-size: clamp(22px, 2.2vw, 34px);
+      font-weight: 300;
+      letter-spacing: 0.08em;
+      font-variant-numeric: tabular-nums;
+      color: var(--fg-secondary);
+      line-height: 1;
+    }
+
+    .clock-date {
+      font-size: 10.5px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+    }
+
+    .hud-meta {
+      font-size: 10.5px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--fg-muted);
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Browser-only Preview Control Pill (hidden automatically in Wallpaper Engine) */
+    .preview-dock {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 999px;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+      font-size: 12px;
+      color: var(--panel-text);
+      transition: opacity 0.35s ease, transform 0.35s ease, background 0.5s ease;
+    }
+
+    .preview-dock.hidden {
+      display: none !important;
+    }
+
+    .preview-dock .sep {
+      width: 1px;
+      height: 14px;
+      background: var(--panel-border);
+      margin: 0 2px;
+    }
+
+    .dock-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--panel-text);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      opacity: 0.72;
+      transition: all 0.22s ease;
+      white-space: nowrap;
+    }
+
+    .dock-btn:hover {
+      opacity: 1;
+      background: rgba(128, 128, 128, 0.12);
+    }
+
+    .dock-btn.active {
+      opacity: 1;
+      background: var(--panel-active-bg);
+      color: var(--panel-active-text);
+    }
+  </style>
+</head>
+<body data-theme="studio">
+  <canvas id="bg-canvas"></canvas>
+  <div class="grain-overlay"></div>
+
+  <!-- Minimal Studio HUD -->
+  <div class="hud-layer" id="hud-layer">
+    <div class="hud-top">
+      <div class="hud-tag">
+        <span class="status-dot" id="status-dot"></span>
+        <span id="hud-subtitle">ANROEDA // STUDIO OS</span>
+      </div>
+      <div class="hud-tag" id="hud-mode-label">FIELD · STUDIO</div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="clock-block">
+        <div class="clock-time" id="clock-time">00:00</div>
+        <div class="clock-date" id="clock-date">DEC 18 · FRI</div>
+      </div>
+      <div class="hud-meta" id="hud-coords">00.0° · 00.0°</div>
+    </div>
+  </div>
+
+  <!-- Center Stage: Anroeda Emblem -->
+  <main class="stage">
+    <div class="ambient-halo" id="ambient-halo"></div>
+    <div class="stage-inner">
+      <div class="logo-rig" id="logo-rig" title="点击触发品牌光脉冲">
+        <div class="emblem-wrap" id="emblem-wrap">
+          <!-- Physical Shadow Layer (Soft Far Shadow) -->
+          <svg class="emblem-shadow" id="shadow-far" viewBox="0 0 180 128" aria-hidden="true">
+            <path d="M 24.72 14.50 L 60.02 113.95 L 90.00 29.50 L 119.98 113.95 L 155.28 14.50" stroke-width="14.2" stroke-linecap="butt" stroke-linejoin="bevel" />
+            <rect x="12.12" y="36.00" width="155.76" height="13.00" />
+            <rect x="22.50" y="65.22" width="135.00" height="13.00" />
+          </svg>
+
+          <!-- Physical Shadow Layer (Crisp Contact Shadow) -->
+          <svg class="emblem-shadow" id="shadow-near" viewBox="0 0 180 128" aria-hidden="true">
+            <path d="M 24.72 14.50 L 60.02 113.95 L 90.00 29.50 L 119.98 113.95 L 155.28 14.50" stroke-width="14.2" stroke-linecap="butt" stroke-linejoin="bevel" />
+            <rect x="12.12" y="36.00" width="155.76" height="13.00" />
+            <rect x="22.50" y="65.22" width="135.00" height="13.00" />
+          </svg>
+
+          <!-- Main Crisp Vector Emblem + Specular Sheen -->
+          <svg class="emblem-main" viewBox="0 0 180 128" role="img" aria-label="Anroeda Logo">
+            <defs>
+              <mask id="anroeda-sheen-mask">
+                <rect width="180" height="128" fill="black" />
+                <path d="M 24.72 14.50 L 60.02 113.95 L 90.00 29.50 L 119.98 113.95 L 155.28 14.50" stroke="white" stroke-width="14.2" stroke-linecap="butt" stroke-linejoin="bevel" fill="none" />
+                <rect x="12.12" y="36.00" width="155.76" height="13.00" fill="white" />
+                <rect x="22.50" y="65.22" width="135.00" height="13.00" fill="white" />
+              </mask>
+              <linearGradient id="sheen-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="white" stop-opacity="0" />
+                <stop offset="42%" stop-color="white" stop-opacity="0" />
+                <stop offset="50%" stop-color="white" stop-opacity="0.34" />
+                <stop offset="58%" stop-color="white" stop-opacity="0" />
+                <stop offset="100%" stop-color="white" stop-opacity="0" />
+              </linearGradient>
+            </defs>
+
+            <!-- Base Solid Emblem (Exact Congruent-Triangle Geometry) -->
+            <path class="emblem-stroke" d="M 24.72 14.50 L 60.02 113.95 L 90.00 29.50 L 119.98 113.95 L 155.28 14.50" stroke-width="14.2" stroke-linecap="butt" stroke-linejoin="bevel" />
+            <g class="emblem-fill">
+              <rect x="12.12" y="36.00" width="155.76" height="13.00" />
+              <rect x="22.50" y="65.22" width="135.00" height="13.00" />
+            </g>
+
+            <!-- Anisotropic Moving Specular Highlight Masked Inside Logo -->
+            <g mask="url(#anroeda-sheen-mask)">
+              <rect id="sheen-rect" x="-180" y="-40" width="240" height="210" fill="url(#sheen-grad)" />
+            </g>
+          </svg>
+        </div>
+
+        <!-- Wordmark -->
+        <div class="brand-wordmark" id="brand-wordmark">
+          <div class="wordmark-text">ANROEDA</div>
+          <div class="wordmark-rule"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Browser-only interactive preview dock (auto-hidden inside Wallpaper Engine) -->
+  <div class="preview-dock" id="preview-dock">
+    <button class="dock-btn active" data-set-theme="studio">极简白</button>
+    <button class="dock-btn" data-set-theme="obsidian">暗夜曜石</button>
+    <button class="dock-btn" data-set-theme="titanium">钛灰</button>
+    <span class="sep"></span>
+    <button class="dock-btn active" data-set-bg="field">光场点阵</button>
+    <button class="dock-btn" data-set-bg="silk">丝绸光韵</button>
+    <button class="dock-btn" data-set-bg="orbit">建筑光环</button>
+    <button class="dock-btn" data-set-bg="pure">纯净</button>
+    <span class="sep"></span>
+    <button class="dock-btn active" id="btn-hud">角标时钟</button>
+    <button class="dock-btn" id="btn-pulse">脉冲</button>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // 1. State & Configuration (Synced with Wallpaper Engine)
+      // ============================================================
+      const config = {
+        theme: 'studio',        // 'studio' | 'obsidian' | 'titanium' | 'auto'
+        bgStyle: 'field',       // 'field' | 'silk' | 'orbit' | 'pure'
+        showWordmark: true,
+        showHud: true,
+        subtitle: 'ANROEDA // STUDIO OS',
+        parallaxStrength: 1.0,  // 0.0 - 2.0
+        logoScale: 1.0,         // 0.6 - 1.6
+        animSpeed: 1.0,         // 0.2 - 2.0
+        audioReactive: true
+      };
+
+      const isWallpaperEngine =
+        typeof window.wallpaperRegisterAudioListener === 'function' ||
+        navigator.userAgent.toLowerCase().includes('wallpaper');
+
+      // DOM refs
+      const body = document.body;
+      const canvas = document.getElementById('bg-canvas');
+      const ctx = canvas.getContext('2d', { alpha: true });
+      const logoRig = document.getElementById('logo-rig');
+      const emblemWrap = document.getElementById('emblem-wrap');
+      const shadowFar = document.getElementById('shadow-far');
+      const shadowNear = document.getElementById('shadow-near');
+      const sheenRect = document.getElementById('sheen-rect');
+      const ambientHalo = document.getElementById('ambient-halo');
+      const brandWordmark = document.getElementById('brand-wordmark');
+      const hudLayer = document.getElementById('hud-layer');
+      const hudSubtitle = document.getElementById('hud-subtitle');
+      const hudModeLabel = document.getElementById('hud-mode-label');
+      const hudCoords = document.getElementById('hud-coords');
+      const clockTime = document.getElementById('clock-time');
+      const clockDate = document.getElementById('clock-date');
+      const previewDock = document.getElementById('preview-dock');
+
+      if (isWallpaperEngine) {
+        previewDock.classList.add('hidden');
+      }
+
+      // ============================================================
+      // 2. Theme & Visual Application
+      // ============================================================
+      function resolveActiveTheme() {
+        if (config.theme !== 'auto') return config.theme;
+        const h = new Date().getHours();
+        return (h >= 7 && h < 19) ? 'studio' : 'obsidian';
+      }
+
+      function applyConfig() {
+        const activeTheme = resolveActiveTheme();
+        body.setAttribute('data-theme', activeTheme);
+        document.documentElement.style.setProperty('--logo-scale', String(config.logoScale));
+        brandWordmark.classList.toggle('is-hidden', !config.showWordmark);
+        hudLayer.classList.toggle('is-hidden', !config.showHud);
+        hudSubtitle.textContent = config.subtitle || 'ANROEDA // STUDIO OS';
+        hudModeLabel.textContent = `${config.bgStyle.toUpperCase()} · ${activeTheme.toUpperCase()}`;
+      }
+
+      // ============================================================
+      // 3. Clock & Date Updater
+      // ============================================================
+      const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+      const DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+
+      function updateClock() {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        clockTime.textContent = `${hh}:${mm}`;
+        clockDate.textContent = `${MONTHS[now.getMonth()]} ${String(now.getDate()).padStart(2, '0')} · ${DAYS[now.getDay()]}`;
+        if (config.theme === 'auto') {
+          const t = resolveActiveTheme();
+          if (body.getAttribute('data-theme') !== t) applyConfig();
+        }
+      }
+      updateClock();
+      setInterval(updateClock, 10000);
+
+      // ============================================================
+      // 4. Interaction, Physics & Genesis Pulses
+      // ============================================================
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      // Normalized mouse target (-1 to 1)
+      const pointer = {
+        tx: 0, ty: 0,
+        x: 0, y: 0,
+        px: width * 0.5, py: height * 0.5,
+        spx: width * 0.5, spy: height * 0.5,
+        active: false
+      };
+
+      // Pulse ripples radiating from the Anroeda mark
+      const pulses = [];
+      let sheenSweep = 0; // 0..1 when sweeping across logo
+
+      function triggerPulse(strength = 1) {
+        pulses.push({
+          radius: 0,
+          maxRadius: Math.hypot(width, height) * 0.62,
+          alpha: 0.34 * strength,
+          speed: 0.55 + 0.15 * strength
+        });
+        sheenSweep = 0.001;
+      }
+
+      window.addEventListener('mousemove', (e) => {
+        pointer.active = true;
+        pointer.px = e.clientX;
+        pointer.py = e.clientY;
+        pointer.tx = (e.clientX / width) * 2 - 1;
+        pointer.ty = (e.clientY / height) * 2 - 1;
+      });
+
+      window.addEventListener('mouseleave', () => {
+        pointer.active = false;
+        pointer.tx = 0;
+        pointer.ty = 0;
+      });
+
+      logoRig.addEventListener('click', () => triggerPulse(1.15));
+
+      // Gentle startup brand pulse
+      setTimeout(() => triggerPulse(0.95), 450);
+
+      // ============================================================
+      // 5. Wallpaper Engine Audio Listener
+      // ============================================================
+      let audioLevel = 0;
+      let smoothAudio = 0;
+      const audioBins = new Float32Array(64);
+
+      if (typeof window.wallpaperRegisterAudioListener === 'function') {
+        window.wallpaperRegisterAudioListener((audioArray) => {
+          if (!config.audioReactive || !audioArray || !audioArray.length) {
+            audioLevel = 0;
+            return;
+          }
+          // Average left + right channels (128 values -> 64 bins)
+          let sum = 0;
+          const half = Math.min(64, audioArray.length >> 1);
+          for (let i = 0; i < half; i++) {
+            const v = Math.min(1, ((audioArray[i] || 0) + (audioArray[i + half] || 0)) * 0.5);
+            audioBins[i] = audioBins[i] * 0.72 + v * 0.28;
+            if (i < 16) sum += v; // bass & low-mid emphasis
+          }
+          audioLevel = Math.min(1, (sum / 16) * 1.6);
+        });
+      }
+
+      // ============================================================
+      // 6. Canvas Sizing & Theme Palette Helpers
+      // ============================================================
+      function resize() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      function getCanvasPalette() {
+        const t = body.getAttribute('data-theme');
+        if (t === 'obsidian') {
+          return {
+            ink: [232, 238, 250],
+            accent: [150, 185, 255],
+            dotBaseAlpha: 0.13,
+            ringAlpha: 0.11,
+            silkA: 'rgba(130, 165, 255, 0.085)',
+            silkB: 'rgba(215, 225, 245, 0.055)'
+          };
+        }
+        if (t === 'titanium') {
+          return {
+            ink: [220, 226, 236],
+            accent: [165, 185, 215],
+            dotBaseAlpha: 0.14,
+            ringAlpha: 0.12,
+            silkA: 'rgba(170, 188, 218, 0.08)',
+            silkB: 'rgba(240, 244, 250, 0.05)'
+          };
+        }
+        // studio (light paper)
+        return {
+          ink: [17, 18, 20],
+          accent: [55, 65, 85],
+          dotBaseAlpha: 0.13,
+          ringAlpha: 0.085,
+          silkA: 'rgba(120, 132, 155, 0.085)',
+          silkB: 'rgba(18, 22, 30, 0.04)'
+        };
+      }
+
+      // ============================================================
+      // 7. Background Renderers (60fps High-DPI Canvas)
+      // ============================================================
+      function drawDotField(time, pal) {
+        const cx = width * 0.5;
+        const cy = height * 0.5;
+        const spacing = Math.max(28, Math.min(44, Math.round(width / 46)));
+        const cols = Math.ceil(width / spacing) + 2;
+        const rows = Math.ceil(height / spacing) + 2;
+        const offsetX = (width - (cols - 1) * spacing) * 0.5;
+        const offsetY = (height - (rows - 1) * spacing) * 0.5;
+        const maxDist = Math.hypot(cx, cy);
+        const [r, g, b] = pal.ink;
+
+        for (let row = 0; row < rows; row++) {
+          const gy = offsetY + row * spacing;
+          for (let col = 0; col < cols; col++) {
+            const gx = offsetX + col * spacing;
+            const dxC = gx - cx;
+            const dyC = gy - cy;
+            const distC = Math.hypot(dxC, dyC);
+
+            // Organic radial architectural wave
+            const wave = Math.sin(distC * 0.011 - time * 1.15) * 0.5 + 0.5;
+
+            // Cursor proximity glow + subtle repulsion
+            const dxM = gx - pointer.spx;
+            const dyM = gy - pointer.spy;
+            const distM = Math.hypot(dxM, dyM);
+            const hover = pointer.active ? Math.max(0, 1 - distM / 220) : 0;
+            const hoverEase = hover * hover;
+
+            // Pulse wave boost
+            let pulseBoost = 0;
+            for (let p = 0; p < pulses.length; p++) {
+              const band = Math.abs(distC - pulses[p].radius);
+              if (band < 70) {
+                pulseBoost += (1 - band / 70) * pulses[p].alpha * 2.2;
+              }
+            }
+
+            // Soft vignette falloff toward edges + clear breathing zone behind logo
+            const edgeFade = Math.max(0, 1 - (distC / (maxDist * 0.96)) ** 1.7);
+            const centerQuiet = Math.min(1, Math.max(0.22, (distC - 70) / 140));
+            const alpha =
+              (pal.dotBaseAlpha * (0.35 + 0.65 * wave) * edgeFade * centerQuiet) +
+              hoverEase * 0.34 +
+              pulseBoost * 0.38;
+
+            if (alpha < 0.008) continue;
+
+            const push = hoverEase * 6 * config.parallaxStrength;
+            const px = gx + (distM > 1 ? (dxM / distM) * push : 0);
+            const py = gy + (distM > 1 ? (dyM / distM) * push : 0);
+            const radius = 0.85 + wave * 0.5 + hoverEase * 1.35 + pulseBoost * 1.1 + smoothAudio * 0.6;
+
+            ctx.fillStyle = `rgba(${r},${g},${b},${Math.min(0.65, alpha)})`;
+            ctx.beginPath();
+            ctx.arc(px, py, radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      function drawSilkLight(time, pal) {
+        const cx = width * 0.5;
+        const cy = height * 0.5;
+
+        // 3 ultra-soft drifting light ribbons (Apple / Linear keynote feel)
+        ctx.save();
+        for (let i = 0; i < 3; i++) {
+          const phase = time * (0.28 + i * 0.08) + i * 2.1;
+          const x = cx + Math.sin(phase) * width * 0.22 - pointer.x * 36 * config.parallaxStrength;
+          const y = cy + Math.cos(phase * 0.82) * height * 0.16 - pointer.y * 28 * config.parallaxStrength;
+          const rx = width * (0.36 + i * 0.08) * (1 + smoothAudio * 0.08);
+          const ry = height * (0.24 + i * 0.06);
+
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(Math.sin(phase * 0.5) * 0.45 + i * 0.7);
+          const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+          grad.addColorStop(0, i % 2 === 0 ? pal.silkA : pal.silkB);
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = grad;
+          ctx.scale(1, ry / rx);
+          ctx.beginPath();
+          ctx.arc(0, 0, rx, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      function drawOrbitRings(time, pal) {
+        const cx = width * 0.5 - pointer.x * 16 * config.parallaxStrength;
+        const cy = height * 0.5 - pointer.y * 12 * config.parallaxStrength;
+        const baseR = Math.min(width, height) * 0.22 * config.logoScale;
+        const [r, g, b] = pal.ink;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+
+        // 3 precision architectural concentric rings
+        for (let i = 0; i < 3; i++) {
+          const rad = baseR * (1.05 + i * 0.55) * (1 + smoothAudio * (0.025 + i * 0.01));
+          const rot = time * (i % 2 === 0 ? 0.06 : -0.045) + i * 1.1;
+
+          ctx.save();
+          ctx.rotate(rot);
+          ctx.strokeStyle = `rgba(${r},${g},${b},${pal.ringAlpha * (1 - i * 0.22)})`;
+          ctx.lineWidth = 1;
+          ctx.setLineDash(i === 1 ? [3, 9] : [Math.PI * rad * 0.42, Math.PI * rad * 0.08]);
+          ctx.beginPath();
+          ctx.arc(0, 0, rad, 0, Math.PI * 2);
+          ctx.stroke();
+
+          // Subtle cardinal precision ticks on outer ring
+          if (i === 0) {
+            ctx.setLineDash([]);
+            for (let k = 0; k < 4; k++) {
+              const ang = (k * Math.PI) / 2;
+              ctx.beginPath();
+              ctx.moveTo(Math.cos(ang) * (rad - 5), Math.sin(ang) * (rad - 5));
+              ctx.lineTo(Math.cos(ang) * (rad + 5), Math.sin(ang) * (rad + 5));
+              ctx.stroke();
+            }
+          }
+          ctx.restore();
+        }
+
+        ctx.restore();
+      }
+
+      function drawAudioRing(time, pal) {
+        if (!config.audioReactive || smoothAudio < 0.012) return;
+        const cx = width * 0.5;
+        const cy = height * 0.5;
+        const baseR = Math.min(width, height) * 0.175 * config.logoScale;
+        const [r, g, b] = pal.accent;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.strokeStyle = `rgba(${r},${g},${b},${Math.min(0.42, smoothAudio * 0.65)})`;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        const pts = 64;
+        for (let i = 0; i <= pts; i++) {
+          const idx = i % pts;
+          const ang = (idx / pts) * Math.PI * 2 + time * 0.15;
+          const amp = (audioBins[idx] || 0) * 34;
+          const rad = baseR + amp;
+          const x = Math.cos(ang) * rad;
+          const y = Math.sin(ang) * rad;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawPulses(dt, pal) {
+        const cx = width * 0.5;
+        const cy = height * 0.5;
+        const [r, g, b] = pal.ink;
+
+        for (let i = pulses.length - 1; i >= 0; i--) {
+          const p = pulses[i];
+          p.radius += dt * 420 * p.speed;
+          const progress = p.radius / p.maxRadius;
+          const a = p.alpha * (1 - progress) * (1 - progress);
+
+          if (progress >= 1 || a < 0.002) {
+            pulses.splice(i, 1);
+            continue;
+          }
+
+          ctx.strokeStyle = `rgba(${r},${g},${b},${a})`;
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.arc(cx, cy, p.radius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+
+      // ============================================================
+      // 8. Main Animation Loop
+      // ============================================================
+      let lastTs = performance.now();
+      let elapsed = 0;
+      let nextAutoSheen = 7.5;
+
+      function tick(now) {
+        const rawDt = Math.min(0.05, (now - lastTs) / 1000);
+        lastTs = now;
+        const dt = rawDt * config.animSpeed;
+        elapsed += dt;
+
+        // Smooth pointer spring interpolation
+        const ease = 1 - Math.exp(-rawDt * 5.2);
+        pointer.x += (pointer.tx - pointer.x) * ease;
+        pointer.y += (pointer.ty - pointer.y) * ease;
+        pointer.spx += (pointer.px - pointer.spx) * ease;
+        pointer.spy += (pointer.py - pointer.spy) * ease;
+
+        // Smooth audio envelope
+        smoothAudio += (audioLevel - smoothAudio) * (1 - Math.exp(-rawDt * 12));
+
+        // Subtle periodic specular sheen sweep (every ~9s)
+        if (elapsed > nextAutoSheen) {
+          sheenSweep = 0.001;
+          nextAutoSheen = elapsed + 9.5;
+        }
+        if (sheenSweep > 0) {
+          sheenSweep += rawDt * 0.85;
+          if (sheenSweep >= 1) sheenSweep = 0;
+        }
+
+        // ---- Update Emblem 3D Levitation + Physical Shadow ----
+        const breathY = Math.sin(elapsed * 1.05) * 5.2;
+        const breathScale = 1 + Math.sin(elapsed * 1.05) * 0.008 + smoothAudio * 0.045;
+        const tiltY = pointer.x * 11 * config.parallaxStrength;
+        const tiltX = -pointer.y * 9 * config.parallaxStrength;
+        const shiftX = pointer.x * 12 * config.parallaxStrength;
+        const shiftY = pointer.y * 9 * config.parallaxStrength + breathY;
+
+        logoRig.style.transform = `translate3d(${shiftX.toFixed(2)}px, ${shiftY.toFixed(2)}px, 0)`;
+        emblemWrap.style.transform = `rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg) scale(${breathScale.toFixed(4)})`;
+
+        // Physical shadow shifts opposite to light / tilt & softens as logo lifts
+        const liftFactor = (5.2 - breathY) / 10.4; // 0..1
+        const shFarX = 5 - pointer.x * 18 * config.parallaxStrength;
+        const shFarY = 10 + liftFactor * 5 - pointer.y * 14 * config.parallaxStrength;
+        const shFarBlur = 11 + liftFactor * 5 + smoothAudio * 6;
+        shadowFar.style.transform = `translate3d(${shFarX.toFixed(2)}px, ${shFarY.toFixed(2)}px, -24px) scale(0.99)`;
+        shadowFar.style.filter = `blur(${shFarBlur.toFixed(1)}px)`;
+        shadowFar.style.opacity = (0.55 - liftFactor * 0.12).toFixed(3);
+
+        const shNearX = 2.5 - pointer.x * 7 * config.parallaxStrength;
+        const shNearY = 4.5 + liftFactor * 2 - pointer.y * 6 * config.parallaxStrength;
+        shadowNear.style.transform = `translate3d(${shNearX.toFixed(2)}px, ${shNearY.toFixed(2)}px, -10px)`;
+        shadowNear.style.filter = `blur(${(3.5 + liftFactor * 1.5).toFixed(1)}px)`;
+        shadowNear.style.opacity = (0.42 - liftFactor * 0.08).toFixed(3);
+
+        // Specular sheen position (combines gentle mouse reflection + periodic sweep)
+        const sheenX = sheenSweep > 0
+          ? -190 + sheenSweep * 420
+          : -40 + pointer.x * 75 * config.parallaxStrength;
+        sheenRect.setAttribute('x', sheenX.toFixed(1));
+
+        // Ambient halo subtle tracking
+        const haloScale = 1 + Math.sin(elapsed * 0.7) * 0.06 + smoothAudio * 0.25;
+        ambientHalo.style.transform = `translate3d(${(-pointer.x * 26).toFixed(1)}px, ${(-pointer.y * 20).toFixed(1)}px, 0) scale(${haloScale.toFixed(3)})`;
+
+        // Subtle HUD telemetry coordinates
+        if (config.showHud) {
+          const ax = (tiltY).toFixed(1).padStart(5, ' ');
+          const ay = (tiltX).toFixed(1).padStart(5, ' ');
+          hudCoords.textContent = `${ax}° · ${ay}°`;
+        }
+
+        // ---- Draw Canvas Background ----
+        ctx.clearRect(0, 0, width, height);
+        const pal = getCanvasPalette();
+
+        if (config.bgStyle === 'field') {
+          drawDotField(elapsed, pal);
+        } else if (config.bgStyle === 'silk') {
+          drawSilkLight(elapsed, pal);
+        } else if (config.bgStyle === 'orbit') {
+          drawOrbitRings(elapsed, pal);
+        }
+
+        drawAudioRing(elapsed, pal);
+        drawPulses(rawDt, pal);
+
+        requestAnimationFrame(tick);
+      }
+
+      // ============================================================
+      // 9. Wallpaper Engine User Properties Bridge
+      // ============================================================
+      window.wallpaperPropertyListener = {
+        applyUserProperties: function (props) {
+          if (props.theme_mode) config.theme = props.theme_mode.value;
+          if (props.bg_style) config.bgStyle = props.bg_style.value;
+          if (props.show_wordmark) config.showWordmark = Boolean(props.show_wordmark.value);
+          if (props.show_hud) config.showHud = Boolean(props.show_hud.value);
+          if (props.studio_subtitle && typeof props.studio_subtitle.value === 'string') {
+            config.subtitle = props.studio_subtitle.value;
+          }
+          if (props.parallax_strength) config.parallaxStrength = Number(props.parallax_strength.value) / 100;
+          if (props.logo_scale) config.logoScale = Number(props.logo_scale.value) / 100;
+          if (props.anim_speed) config.animSpeed = Number(props.anim_speed.value) / 100;
+          if (props.audio_reactive) config.audioReactive = Boolean(props.audio_reactive.value);
+          applyConfig();
+        }
+      };
+
+      // ============================================================
+      // 10. Browser Preview Dock Controls
+      // ============================================================
+      document.querySelectorAll('[data-set-theme]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-set-theme]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          config.theme = btn.getAttribute('data-set-theme');
+          applyConfig();
+        });
+      });
+
+      document.querySelectorAll('[data-set-bg]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-set-bg]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          config.bgStyle = btn.getAttribute('data-set-bg');
+          applyConfig();
+        });
+      });
+
+      const btnHud = document.getElementById('btn-hud');
+      btnHud.addEventListener('click', () => {
+        config.showHud = !config.showHud;
+        btnHud.classList.toggle('active', config.showHud);
+        applyConfig();
+      });
+
+      document.getElementById('btn-pulse').addEventListener('click', () => {
+        triggerPulse(1.2);
+      });
+
+      // Initialize
+      applyConfig();
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
