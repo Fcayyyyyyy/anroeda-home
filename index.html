@@ -3,61 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Anroeda — Dynamic Wallpaper</title>
+  <title>Anroeda — Minimalist White Wallpaper</title>
   <style>
     :root {
-      --bg-center: #ffffff;
-      --bg-edge: #eceef2;
-      --fg-primary: #111214;
-      --fg-secondary: rgba(17, 18, 20, 0.42);
-      --fg-muted: rgba(17, 18, 20, 0.22);
-      --hairline: rgba(17, 18, 20, 0.08);
-      --accent-dot: #111214;
-      --shadow-rgb: 15, 18, 26;
-      --sheen-color: rgba(255, 255, 255, 0.48);
-      --glow-color: rgba(17, 18, 20, 0.06);
-      --panel-bg: rgba(255, 255, 255, 0.72);
-      --panel-border: rgba(17, 18, 20, 0.1);
-      --panel-text: #111214;
-      --panel-active-bg: #111214;
-      --panel-active-text: #ffffff;
-      --logo-scale: 1;
-    }
-
-    body[data-theme="obsidian"] {
-      --bg-center: #111319;
-      --bg-edge: #060709;
-      --fg-primary: #f2f4f8;
-      --fg-secondary: rgba(242, 244, 248, 0.44);
-      --fg-muted: rgba(242, 244, 248, 0.2);
-      --hairline: rgba(242, 244, 248, 0.08);
-      --accent-dot: #d6e2ff;
-      --shadow-rgb: 0, 0, 0;
-      --sheen-color: rgba(255, 255, 255, 0.35);
-      --glow-color: rgba(180, 205, 255, 0.11);
-      --panel-bg: rgba(18, 20, 26, 0.76);
-      --panel-border: rgba(255, 255, 255, 0.12);
-      --panel-text: #f2f4f8;
-      --panel-active-bg: #f2f4f8;
-      --panel-active-text: #090a0d;
-    }
-
-    body[data-theme="titanium"] {
-      --bg-center: #21242b;
-      --bg-edge: #111317;
-      --fg-primary: #e4e7ed;
-      --fg-secondary: rgba(228, 231, 237, 0.45);
-      --fg-muted: rgba(228, 231, 237, 0.22);
-      --hairline: rgba(228, 231, 237, 0.09);
-      --accent-dot: #9fb4d8;
-      --shadow-rgb: 0, 0, 0;
-      --sheen-color: rgba(255, 255, 255, 0.42);
-      --glow-color: rgba(190, 205, 228, 0.09);
-      --panel-bg: rgba(28, 31, 38, 0.78);
-      --panel-border: rgba(228, 231, 237, 0.14);
-      --panel-text: #e4e7ed;
-      --panel-active-bg: #e4e7ed;
-      --panel-active-text: #14161b;
+      --bg-color: #f0ece3; /* Deeper Claude-style warm cream / parchment background */
+      --logo-color: #141518;
+      --text-color: #a3dffc;
+      --highlight-color: #d97757; /* Solid opaque Anthropic signature orange #D97757 */
+      --accent-orange: #d97757;
+      --lockup-scale: 1;
+      --dots-scale: 1;
+      --dots-opacity: 0.58;
+      --feed-opacity: 0.55;
+      --words-opacity: 1;
+      --timeline-bottom: 6.2vh;
     }
 
     * {
@@ -72,959 +31,1593 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: radial-gradient(circle at 50% 46%, var(--bg-center) 0%, var(--bg-edge) 100%);
-      color: var(--fg-primary);
-      font-family: "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
-      transition: background 0.9s ease, color 0.6s ease;
+      background-color: var(--bg-color);
     }
 
-    /* Background Canvas */
-    #bg-canvas {
+    /* ============================================================
+       Background Element 00: Floating Century Concept Words (-60° to +60°)
+       ============================================================ */
+    .floating-words-layer {
       position: fixed;
       inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      opacity: var(--words-opacity);
+      transition: opacity 0.4s ease;
+    }
+
+    .floating-words-layer.is-hidden {
+      opacity: 0;
+    }
+
+    .float-word {
+      position: absolute;
+      left: 0;
+      top: 0;
+      font-family: "Century", "Century Schoolbook", "New Century Schoolbook", Georgia, serif;
+      font-weight: 400;
+      letter-spacing: 0.02em;
+      line-height: 1;
+      color: #141518;
+      white-space: nowrap;
+      will-change: transform, opacity;
+      transform-origin: center center;
+    }
+
+    /* ============================================================
+       Top-Right Architectural Yellow Corner Bracket (90° Parallel to Edges)
+       ============================================================ */
+    .corner-bracket {
+      position: fixed;
+      top: 3.6vh;
+      right: 3.0vw;
+      width: clamp(24px, 2.3vw, 68px);
+      height: clamp(24px, 2.3vw, 68px);
+      border-top: max(4px, 0.34vw) solid #F2B34A;
+      border-right: max(4px, 0.34vw) solid #F2B34A;
+      border-radius: 0;
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    /* ============================================================
+       Background Element 01: Subtle 4x4 Dot Constellation (Only Linked Dots Visible)
+       ============================================================ */
+    .corner-dots-wrap {
+      position: fixed;
+      top: 9.2vh;
+      right: 9.5vw;
+      width: calc(clamp(132px, 13.0vw, 420px) * var(--dots-scale));
+      height: calc(clamp(132px, 13.0vw, 420px) * var(--dots-scale));
+      z-index: 1;
+      opacity: var(--dots-opacity);
+      pointer-events: none;
+      transition: opacity 0.4s ease;
+    }
+
+    .corner-dots-wrap.is-hidden {
+      opacity: 0;
+    }
+
+    #dots-canvas {
+      display: block;
       width: 100%;
       height: 100%;
-      z-index: 1;
-      pointer-events: none;
     }
 
-    /* Ultra-subtle film grain for studio print texture */
-    .grain-overlay {
+    /* ============================================================
+       Background Element 02: Left Ambient Refreshing Frame Stream
+       ============================================================ */
+    .left-feed-wrap {
       position: fixed;
-      inset: 0;
-      z-index: 2;
+      top: 3.6vh;
+      left: 3.0vw;
+      bottom: calc(var(--timeline-bottom) + 8.5vh);
+      width: clamp(148px, 17.5vw, 520px);
+      z-index: 1;
+      opacity: var(--feed-opacity);
       pointer-events: none;
-      opacity: 0.028;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      overflow: hidden;
+      transition: opacity 0.4s ease;
+      /* Smooth fade-in at very top, full clarity in upper-mid, gradual fade-out well before bottom timeline */
+      -webkit-mask-image: linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0%,
+        rgba(0, 0, 0, 1) 5%,
+        rgba(0, 0, 0, 1) 60%,
+        rgba(0, 0, 0, 0.35) 82%,
+        rgba(0, 0, 0, 0) 100%
+      );
+      mask-image: linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0) 0%,
+        rgba(0, 0, 0, 1) 5%,
+        rgba(0, 0, 0, 1) 60%,
+        rgba(0, 0, 0, 0.35) 82%,
+        rgba(0, 0, 0, 0) 100%
+      );
     }
 
-    /* Center Stage */
+    .left-feed-wrap.is-hidden {
+      opacity: 0;
+    }
+
+    .feed-item {
+      position: absolute;
+      left: 0;
+      top: 0;
+      border: 1px solid rgba(20, 21, 24, 0.22);
+      background-color: rgba(20, 21, 24, 0.016);
+      border-radius: 0;
+      padding: 6px 9px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      will-change: transform, opacity;
+      overflow: hidden;
+    }
+
+    .feed-accent {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      opacity: 0.72;
+    }
+
+    .feed-line {
+      height: 2px;
+      background-color: rgba(20, 21, 24, 0.11);
+      border-radius: 0;
+    }
+
+    .feed-line.is-sub {
+      height: 1.5px;
+      background-color: rgba(20, 21, 24, 0.07);
+    }
+
+    /* ============================================================
+       Centerpiece: Pure #FFFFFF Centered Lockup
+       ============================================================ */
     .stage {
       position: fixed;
       inset: 0;
-      z-index: 3;
+      z-index: 2;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      perspective: 1100px;
       pointer-events: none;
     }
 
-    /* Ambient volumetric halo behind logo */
-    .ambient-halo {
-      position: absolute;
-      width: min(46vw, 460px);
-      height: min(46vw, 460px);
-      border-radius: 50%;
-      background: radial-gradient(circle, var(--glow-color) 0%, transparent 70%);
-      filter: blur(28px);
-      transform: translate3d(0, 0, 0);
-      will-change: transform, opacity;
-      transition: background 0.8s ease;
+    .lockup {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 0.36em;
+      font-size: calc(clamp(44px, 5.6vw, 200px) * var(--lockup-scale));
+      line-height: 1;
     }
 
-    .logo-rig {
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      transform-style: preserve-3d;
-      will-change: transform;
-      pointer-events: auto;
-      cursor: default;
-    }
-
-    .emblem-wrap {
-      position: relative;
-      width: calc(clamp(138px, 15vw, 244px) * var(--logo-scale));
-      aspect-ratio: 180 / 128;
-      transform-style: preserve-3d;
-      will-change: transform;
-    }
-
-    /* Physical multi-layer shadow element */
-    .emblem-shadow {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      will-change: transform, filter, opacity;
-    }
-
-    .emblem-shadow rect,
-    .emblem-shadow polygon {
-      fill: rgba(var(--shadow-rgb), 0.3);
-    }
-
-    .emblem-shadow path {
-      fill: none;
-      stroke: rgba(var(--shadow-rgb), 0.3);
-    }
-
-    /* Main crisp vector emblem */
-    .emblem-main {
-      position: relative;
-      width: 100%;
-      height: 100%;
+    .lockup-emblem {
+      height: 0.76em;
+      width: auto;
       display: block;
-      overflow: visible;
-    }
-
-    .emblem-fill {
-      fill: var(--fg-primary);
-      transition: fill 0.6s ease;
+      flex-shrink: 0;
+      margin-bottom: 0.095em;
     }
 
     .emblem-stroke {
       fill: none;
-      stroke: var(--fg-primary);
-      transition: stroke 0.6s ease;
+      stroke: var(--logo-color);
     }
 
-    /* Intro reveal animation */
-    @keyframes stageFadeIn {
-      from {
-        opacity: 0;
-        transform: translateY(14px) scale(0.96);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
+    .emblem-fill {
+      fill: var(--logo-color);
     }
 
-    .stage-inner {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      animation: stageFadeIn 1.25s cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-
-    /* Brand Wordmark */
-    .brand-wordmark {
-      margin-top: calc(clamp(22px, 2.8vw, 38px) * var(--logo-scale));
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      transition: opacity 0.5s ease, transform 0.5s ease;
-    }
-
-    .brand-wordmark.is-hidden {
-      opacity: 0;
-      transform: translateY(6px);
-      pointer-events: none;
-    }
-
-    .wordmark-text {
-      font-size: calc(clamp(11px, 0.95vw, 15px) * max(0.85, var(--logo-scale)));
-      font-weight: 500;
-      letter-spacing: 0.62em;
-      padding-left: 0.62em; /* optical centering for letter-spacing */
-      text-transform: uppercase;
-      color: var(--fg-secondary);
-      transition: color 0.6s ease;
-    }
-
-    .wordmark-rule {
-      width: 22px;
-      height: 1px;
-      background: var(--hairline);
-      transition: width 0.6s ease, background 0.6s ease;
-    }
-
-    .logo-rig:hover .wordmark-rule {
-      width: 44px;
-    }
-
-    /* Minimal Studio HUD (corners & bottom clock) */
-    .hud-layer {
-      position: fixed;
-      inset: 0;
-      z-index: 4;
-      pointer-events: none;
-      padding: clamp(24px, 3.2vw, 48px);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      transition: opacity 0.5s ease;
-    }
-
-    .hud-layer.is-hidden {
-      opacity: 0;
-    }
-
-    .hud-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11px;
-      letter-spacing: 0.22em;
-      text-transform: uppercase;
-      color: var(--fg-muted);
-      font-weight: 500;
-    }
-
-    .hud-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .status-dot {
-      width: 5px;
-      height: 5px;
-      border-radius: 50%;
-      background: var(--accent-dot);
-      opacity: 0.55;
-      box-shadow: 0 0 8px var(--glow-color);
-      animation: dotBreath 3.6s ease-in-out infinite;
-    }
-
-    @keyframes dotBreath {
-      0%, 100% { opacity: 0.28; transform: scale(0.9); }
-      50% { opacity: 0.78; transform: scale(1.15); }
-    }
-
-    .hud-bottom {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-    }
-
-    .clock-block {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .clock-time {
-      font-size: clamp(22px, 2.2vw, 34px);
-      font-weight: 300;
-      letter-spacing: 0.08em;
-      font-variant-numeric: tabular-nums;
-      color: var(--fg-secondary);
+    .type-slot {
+      position: relative;
+      display: inline-block;
       line-height: 1;
     }
 
-    .clock-date {
-      font-size: 10.5px;
-      letter-spacing: 0.24em;
-      text-transform: uppercase;
-      color: var(--fg-muted);
+    .ghost-measure {
+      visibility: hidden;
+      white-space: nowrap;
+      pointer-events: none;
+      display: inline-flex;
+      align-items: flex-end;
     }
 
-    .hud-meta {
-      font-size: 10.5px;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: var(--fg-muted);
-      text-align: right;
-      font-variant-numeric: tabular-nums;
+    .ghost-cursor {
+      display: inline-block;
+      width: 0.11em;
+      margin-left: 0.18em;
     }
 
-    /* Browser-only Preview Control Pill (hidden automatically in Wallpaper Engine) */
-    .preview-dock {
-      position: fixed;
-      right: 24px;
-      bottom: 24px;
-      z-index: 20;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 6px 8px;
-      border-radius: 999px;
-      background: var(--panel-bg);
-      border: 1px solid var(--panel-border);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
-      font-size: 12px;
-      color: var(--panel-text);
-      transition: opacity 0.35s ease, transform 0.35s ease, background 0.5s ease;
-    }
-
-    .preview-dock.hidden {
-      display: none !important;
-    }
-
-    .preview-dock .sep {
-      width: 1px;
-      height: 14px;
-      background: var(--panel-border);
-      margin: 0 2px;
-    }
-
-    .dock-btn {
-      appearance: none;
-      border: none;
-      background: transparent;
-      color: var(--panel-text);
-      font-family: inherit;
-      font-size: 11.5px;
-      font-weight: 500;
-      padding: 5px 10px;
-      border-radius: 999px;
-      cursor: pointer;
-      opacity: 0.72;
-      transition: all 0.22s ease;
+    .live-layer {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      display: inline-flex;
+      align-items: flex-end;
       white-space: nowrap;
     }
 
-    .dock-btn:hover {
-      opacity: 1;
-      background: rgba(128, 128, 128, 0.12);
+    .typed-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: flex-end;
+      line-height: 1;
     }
 
-    .dock-btn.active {
+    .highlight-bar {
+      position: absolute;
+      left: -0.11em;
+      right: -0.11em;
+      bottom: 0.095em;
+      height: 0.33em;
+      background-color: var(--highlight-color);
+      border-radius: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .typed-wrap.is-empty .highlight-bar,
+    .highlight-bar.is-hidden {
+      display: none;
+    }
+
+    .wordmark-century {
+      position: relative;
+      z-index: 4;
+      font-family: "Century", "Century Schoolbook", "New Century Schoolbook", Georgia, serif;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: var(--text-color);
+      line-height: 1;
+      -webkit-text-stroke: 0.018em var(--text-color);
+    }
+
+    .block-cursor {
+      position: relative;
+      z-index: 4;
+      display: inline-block;
+      width: 0.11em;
+      height: 0.76em;
+      margin-bottom: 0.095em;
+      margin-left: 0.18em;
+      background-color: var(--text-color);
+      border-radius: 0;
+      animation: cursorBlink 1.05s steps(1, end) infinite;
+    }
+
+    .block-cursor.is-solid {
+      animation: none;
       opacity: 1;
-      background: var(--panel-active-bg);
-      color: var(--panel-active-text);
+    }
+
+    .block-cursor.is-hidden {
+      display: none;
+    }
+
+    @keyframes cursorBlink {
+      0%, 54%  { opacity: 1; }
+      55%, 100% { opacity: 0; }
+    }
+
+    /* ============================================================
+       Bottom 24-Hour Timeline Bar (Wide Near Edges, Short Ticks, Track Below)
+       ============================================================ */
+    .timeline-dock {
+      position: fixed;
+      left: 50%;
+      bottom: var(--timeline-bottom);
+      transform: translateX(-50%);
+      width: calc(100vw - 6.0vw);
+      z-index: 3;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+
+    .timeline-dock.is-hidden {
+      opacity: 0;
+    }
+
+    .timeline-inner {
+      position: relative;
+      width: 100%;
+      padding-top: 6.2vh;
+      padding-bottom: 0.25vh;
+    }
+
+    /* Horizontal Range Track — sits AT THE BOTTOM below ticks & timestamps */
+    .timeline-track {
+      position: relative;
+      width: 100%;
+      height: max(1.5px, 0.14vh);
+      background-color: rgba(20, 21, 24, 0.16);
+    }
+
+    .timeline-progress {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 0%;
+      background-color: var(--accent-orange);
+      will-change: width;
+    }
+
+    .timeline-origin-dot {
+      position: absolute;
+      left: 0;
+      top: 50%;
+      width: max(4px, 0.38vw);
+      height: max(4px, 0.38vw);
+      border-radius: 50%;
+      background-color: #141518;
+      transform: translate(-50%, -50%);
+      z-index: 3;
+    }
+
+    /* Tiny vertical orange marker directly on the track at exact current time */
+    .timeline-track-pip {
+      position: absolute;
+      bottom: 0;
+      left: 0%;
+      width: max(1.5px, 0.13vw);
+      height: max(4px, 0.55vh);
+      background-color: var(--accent-orange);
+      transform: translateX(-50%);
+      z-index: 4;
+      will-change: left;
+    }
+
+    /* Downward-Pointing Live Time Pointer — sits cleanly ABOVE timestamps */
+    .timeline-pointer {
+      position: absolute;
+      bottom: max(22px, 2.9vh);
+      left: 0%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      will-change: left;
+    }
+
+    .timeline-clock {
+      font-family: "Cascadia Mono", "Consolas", "SFMono-Regular", ui-monospace, monospace;
+      font-size: clamp(11px, 0.92vw, 32px);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      line-height: 1;
+      color: #141518;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      margin-bottom: max(3px, 0.35vh);
+    }
+
+    .timeline-arrow {
+      display: block;
+      width: clamp(9px, 0.78vw, 26px);
+      height: clamp(12.5px, 1.08vw, 36px);
+      overflow: visible;
+    }
+
+    /* Upward Vertical Hour Ticks & Labels (shorter crisp ticks above the track) */
+    .timeline-ticks {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: max(19px, 2.6vh);
+    }
+
+    .t-tick {
+      position: absolute;
+      bottom: 0;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .t-tick-label {
+      margin-bottom: max(2.5px, 0.32vh);
+      font-family: "Cascadia Mono", "Consolas", "SFMono-Regular", ui-monospace, monospace;
+      font-size: clamp(9.5px, 0.78vw, 28px);
+      font-weight: 500;
+      line-height: 1;
+      color: rgba(20, 21, 24, 0.56);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .t-tick.is-passed .t-tick-label {
+      color: #141518;
+    }
+
+    .t-tick-line {
+      display: block;
+      border-radius: 0;
+    }
+
+    .t-tick.is-major .t-tick-line {
+      width: max(1.25px, 0.11vw);
+      height: max(5px, 0.75vh);
+      background-color: rgba(20, 21, 24, 0.62);
+    }
+
+    .t-tick.is-minor .t-tick-line {
+      width: max(1px, 0.08vw);
+      height: max(2px, 0.34vh);
+      background-color: rgba(20, 21, 24, 0.24);
+    }
+
+    .t-tick.is-passed.is-major .t-tick-line {
+      background-color: #141518;
+    }
+
+    /* ============================================================
+       Bottom-Right Weather & Location Block (Compact STZhongsong Bold)
+       ============================================================ */
+    .weather-loc-dock {
+      position: fixed;
+      right: 3.0vw;
+      bottom: calc(var(--timeline-bottom) + 5.8vh);
+      z-index: 3;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: max(2.5px, 0.28vh);
+      pointer-events: none;
+      font-family: "STZhongsong", "华文中宋", "Songti SC", "SimSun", serif;
+      transition: opacity 0.35s ease;
+    }
+
+    .weather-loc-dock.is-hidden {
+      opacity: 0;
+    }
+
+    .date-line {
+      font-size: clamp(11px, 0.94vw, 34px);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: 0.04em;
+      color: rgba(20, 21, 24, 0.54);
+      -webkit-text-stroke: 0.012em rgba(20, 21, 24, 0.54);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .weather-line {
+      font-size: clamp(11px, 0.94vw, 34px);
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: 0.03em;
+      color: rgba(20, 21, 24, 0.54);
+      -webkit-text-stroke: 0.012em rgba(20, 21, 24, 0.54);
+      white-space: nowrap;
+    }
+
+    .location-line {
+      display: inline-flex;
+      align-items: center;
+      font-size: clamp(15px, 1.36vw, 48px);
+      font-weight: 700;
+      line-height: 1.12;
+      letter-spacing: 0.03em;
+      color: rgba(20, 21, 24, 0.58);
+      -webkit-text-stroke: 0.016em rgba(20, 21, 24, 0.58);
+      white-space: nowrap;
+    }
+
+    .location-dot {
+      display: inline-block;
+      width: 0.25em;
+      height: 0.25em;
+      border-radius: 50%;
+      background-color: rgba(20, 21, 24, 0.58);
+      margin: 0 0.28em;
+      flex-shrink: 0;
+      transform: translateY(-0.02em);
     }
   </style>
 </head>
-<body data-theme="studio">
-  <canvas id="bg-canvas"></canvas>
-  <div class="grain-overlay"></div>
+<body>
+  <!-- Background Layer 00: Floating Century Concept Words -->
+  <div class="floating-words-layer" id="floating-words-layer" aria-hidden="true"></div>
 
-  <!-- Minimal Studio HUD -->
-  <div class="hud-layer" id="hud-layer">
-    <div class="hud-top">
-      <div class="hud-tag">
-        <span class="status-dot" id="status-dot"></span>
-        <span id="hud-subtitle">ANROEDA // STUDIO OS</span>
-      </div>
-      <div class="hud-tag" id="hud-mode-label">FIELD · STUDIO</div>
-    </div>
+  <!-- Left Ambient Background Element: Refreshing Frame Stream -->
+  <aside class="left-feed-wrap" id="left-feed-wrap" aria-hidden="true"></aside>
 
-    <div class="hud-bottom">
-      <div class="clock-block">
-        <div class="clock-time" id="clock-time">00:00</div>
-        <div class="clock-date" id="clock-date">DEC 18 · FRI</div>
-      </div>
-      <div class="hud-meta" id="hud-coords">00.0° · 00.0°</div>
-    </div>
+  <!-- Top-Right Architectural Yellow Corner Bracket -->
+  <div class="corner-bracket" aria-hidden="true"></div>
+
+  <!-- Top-Right Ambient Background Element: Subtle 4x4 Wind-Tethered Dot Constellation -->
+  <div class="corner-dots-wrap" id="corner-dots-wrap" aria-hidden="true">
+    <canvas id="dots-canvas"></canvas>
   </div>
 
-  <!-- Center Stage: Anroeda Emblem -->
+  <!-- Main Centerpiece -->
   <main class="stage">
-    <div class="ambient-halo" id="ambient-halo"></div>
-    <div class="stage-inner">
-      <div class="logo-rig" id="logo-rig" title="点击触发品牌光脉冲">
-        <div class="emblem-wrap" id="emblem-wrap">
-          <!-- Physical Shadow Layer (Soft Far Shadow) -->
-          <svg class="emblem-shadow" id="shadow-far" viewBox="0 0 180 128" aria-hidden="true">
-            <path d="M 24.72 14.50 L 60.02 113.95 L 90.00 29.50 L 119.98 113.95 L 155.28 14.50" stroke-width="14.2" stroke-linecap="butt" stroke-linejoin="bevel" />
-            <rect x="12.12" y="36.00" width="155.76" height="13.00" />
-            <rect x="22.50" y="65.22" width="135.00" height="13.00" />
-          </svg>
+    <div class="lockup">
+      <svg class="lockup-emblem" viewBox="16.18 14.50 147.64 95.00" role="img" aria-label="Anroeda Logo">
+        <path class="emblem-stroke" d="M 29.09 17.00 L 60.96 107.00 L 90.00 25.00 L 119.04 107.00 L 150.91 17.00" stroke-width="15" stroke-linecap="butt" stroke-linejoin="bevel" />
+        <g class="emblem-fill">
+          <rect x="16.18" y="32.97" width="147.64" height="13.50" />
+          <rect x="25.49" y="59.50" width="129.02" height="13.00" />
+        </g>
+      </svg>
 
-          <!-- Physical Shadow Layer (Crisp Contact Shadow) -->
-          <svg class="emblem-shadow" id="shadow-near" viewBox="0 0 180 128" aria-hidden="true">
-            <path d="M 24.72 14.50 L 60.02 113.95 L 90.00 29.50 L 119.98 113.95 L 155.28 14.50" stroke-width="14.2" stroke-linecap="butt" stroke-linejoin="bevel" />
-            <rect x="12.12" y="36.00" width="155.76" height="13.00" />
-            <rect x="22.50" y="65.22" width="135.00" height="13.00" />
-          </svg>
-
-          <!-- Main Crisp Vector Emblem + Specular Sheen -->
-          <svg class="emblem-main" viewBox="0 0 180 128" role="img" aria-label="Anroeda Logo">
-            <defs>
-              <mask id="anroeda-sheen-mask">
-                <rect width="180" height="128" fill="black" />
-                <path d="M 24.72 14.50 L 60.02 113.95 L 90.00 29.50 L 119.98 113.95 L 155.28 14.50" stroke="white" stroke-width="14.2" stroke-linecap="butt" stroke-linejoin="bevel" fill="none" />
-                <rect x="12.12" y="36.00" width="155.76" height="13.00" fill="white" />
-                <rect x="22.50" y="65.22" width="135.00" height="13.00" fill="white" />
-              </mask>
-              <linearGradient id="sheen-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stop-color="white" stop-opacity="0" />
-                <stop offset="42%" stop-color="white" stop-opacity="0" />
-                <stop offset="50%" stop-color="white" stop-opacity="0.34" />
-                <stop offset="58%" stop-color="white" stop-opacity="0" />
-                <stop offset="100%" stop-color="white" stop-opacity="0" />
-              </linearGradient>
-            </defs>
-
-            <!-- Base Solid Emblem (Exact Congruent-Triangle Geometry) -->
-            <path class="emblem-stroke" d="M 24.72 14.50 L 60.02 113.95 L 90.00 29.50 L 119.98 113.95 L 155.28 14.50" stroke-width="14.2" stroke-linecap="butt" stroke-linejoin="bevel" />
-            <g class="emblem-fill">
-              <rect x="12.12" y="36.00" width="155.76" height="13.00" />
-              <rect x="22.50" y="65.22" width="135.00" height="13.00" />
-            </g>
-
-            <!-- Anisotropic Moving Specular Highlight Masked Inside Logo -->
-            <g mask="url(#anroeda-sheen-mask)">
-              <rect id="sheen-rect" x="-180" y="-40" width="240" height="210" fill="url(#sheen-grad)" />
-            </g>
-          </svg>
-        </div>
-
-        <!-- Wordmark -->
-        <div class="brand-wordmark" id="brand-wordmark">
-          <div class="wordmark-text">ANROEDA</div>
-          <div class="wordmark-rule"></div>
-        </div>
+      <div class="type-slot">
+        <span class="ghost-measure" aria-hidden="true"><span class="wordmark-century">Anroeda</span><span class="ghost-cursor"></span></span>
+        <span class="live-layer"><span class="typed-wrap" id="typed-wrap"><span class="highlight-bar" id="highlight-bar"></span><span class="wordmark-century" id="typed-text">Anroeda</span></span><span class="block-cursor" id="block-cursor"></span></span>
       </div>
     </div>
   </main>
 
-  <!-- Browser-only interactive preview dock (auto-hidden inside Wallpaper Engine) -->
-  <div class="preview-dock" id="preview-dock">
-    <button class="dock-btn active" data-set-theme="studio">极简白</button>
-    <button class="dock-btn" data-set-theme="obsidian">暗夜曜石</button>
-    <button class="dock-btn" data-set-theme="titanium">钛灰</button>
-    <span class="sep"></span>
-    <button class="dock-btn active" data-set-bg="field">光场点阵</button>
-    <button class="dock-btn" data-set-bg="silk">丝绸光韵</button>
-    <button class="dock-btn" data-set-bg="orbit">建筑光环</button>
-    <button class="dock-btn" data-set-bg="pure">纯净</button>
-    <span class="sep"></span>
-    <button class="dock-btn active" id="btn-hud">角标时钟</button>
-    <button class="dock-btn" id="btn-pulse">脉冲</button>
-  </div>
+  <!-- Bottom-Right Live Date, Location & Apparent Weather (STZhongsong Bold) -->
+  <section class="weather-loc-dock" id="weather-loc-dock" aria-label="当前日期、地点、体感温度与天气">
+    <div class="date-line" id="date-line">26.12.19</div>
+    <div class="location-line" id="location-line"><span id="loc-province">浙江</span><span class="location-dot" id="loc-dot" aria-hidden="true"></span><span id="loc-city">温州</span></div>
+    <div class="weather-line" id="weather-line">12° 小雨</div>
+  </section>
+
+  <!-- Bottom 24-Hour Timeline Bar (Upward Ticks, Horizontal Track Below Timestamps) -->
+  <section class="timeline-dock" id="timeline-dock" aria-label="24小时时间进度条">
+    <div class="timeline-inner">
+      <div class="timeline-track">
+        <div class="timeline-pointer" id="timeline-pointer">
+          <div class="timeline-clock" id="timeline-clock">00:00</div>
+          <svg class="timeline-arrow" viewBox="0 0 11 17" aria-hidden="true">
+            <line x1="5.5" y1="0" x2="5.5" y2="12.5" stroke="#D97757" stroke-width="1.6" stroke-linecap="butt" />
+            <polygon points="5.5,16.5 1.7,10.2 9.3,10.2" fill="#D97757" />
+          </svg>
+        </div>
+        <div class="timeline-ticks" id="timeline-ticks"></div>
+        <div class="timeline-progress" id="timeline-progress"></div>
+        <div class="timeline-track-pip" id="timeline-track-pip"></div>
+        <div class="timeline-origin-dot"></div>
+      </div>
+    </div>
+  </section>
 
   <script>
     (function () {
       'use strict';
 
       // ============================================================
-      // 1. State & Configuration (Synced with Wallpaper Engine)
+      // Shared 4 Extracted Brand Colors + 8-Color Centerpiece Wordmark Pool (Lilac removed)
       // ============================================================
+      const BRAND_HEX = ['#C885C2', '#A3DFFC', '#C46B55', '#F2B34A'];
+      const TEXT_COLORS = [
+        '#141518', // 哑光黑 Matte Black
+        '#A3DFFC', // 天蓝 Sky Blue
+        '#C46B55', // 暖陶 Terracotta
+        '#F2B34A', // 琥珀黄 Golden Amber
+        '#1B365D', // 海军蓝 Navy Blue
+        '#255C99', // 学术蓝 Academic Blue
+        '#3B7A57', // 自然绿 Nature Green
+        '#552583'  // 湖人紫 Lakers Purple
+      ];
+      const BRAND_RGB = [
+        [200, 133, 194], // #C885C2 Lilac Purple
+        [163, 223, 252], // #A3DFFC Sky Blue
+        [196, 107,  85], // #C46B55 Terracotta
+        [242, 179,  74]  // #F2B34A Golden Amber
+      ];
+
       const config = {
-        theme: 'studio',        // 'studio' | 'obsidian' | 'titanium' | 'auto'
-        bgStyle: 'field',       // 'field' | 'silk' | 'orbit' | 'pure'
-        showWordmark: true,
-        showHud: true,
-        subtitle: 'ANROEDA // STUDIO OS',
-        parallaxStrength: 1.0,  // 0.0 - 2.0
-        logoScale: 1.0,         // 0.6 - 1.6
-        animSpeed: 1.0,         // 0.2 - 2.0
-        audioReactive: true
+        // Centerpiece controls
+        highlightOpacity: 1.0,
+        showHighlight: true,
+        showCursor: true,
+        holdSeconds: 5,
+        typeMs: 135,
+        deleteMs: 95,
+        emptyPauseMs: 420,
+        lockupScale: 1.0,
+        // Top-Right Dot Constellation controls (4x4 hidden-resting background)
+        showDots: true,
+        dotsCols: 4,
+        dotsRows: 4,
+        dotsWind: 1.0,
+        dotsScale: 1.0,
+        dotsOpacity: 0.58,
+        // Left Ambient Refreshing Frame Stream controls
+        showFeed: true,
+        feedOpacity: 0.55,
+        feedSpeed: 1.0,
+        // Floating Century Concept Words controls
+        showWords: true,
+        wordsOpacity: 1.0,
+        wordsSpeed: 1.0,
+        // Bottom-Right Weather & Location controls
+        showWeather: true,
+        weatherProvince: '浙江',
+        weatherCity: '温州',
+        // Bottom 24-Hour Timeline controls (value is % of screen height so it clears taskbar on any resolution)
+        showTimeline: true,
+        timelineSeconds: false,
+        timelineBottom: 6.2
       };
 
-      const isWallpaperEngine =
-        typeof window.wallpaperRegisterAudioListener === 'function' ||
-        navigator.userAgent.toLowerCase().includes('wallpaper');
+      const root = document.documentElement;
+      const floatingWordsLayer = document.getElementById('floating-words-layer');
+      const weatherLocDock = document.getElementById('weather-loc-dock');
+      const dateLineEl = document.getElementById('date-line');
+      const weatherLineEl = document.getElementById('weather-line');
+      const locProvinceEl = document.getElementById('loc-province');
+      const locDotEl = document.getElementById('loc-dot');
+      const locCityEl = document.getElementById('loc-city');
+      const typedWrap = document.getElementById('typed-wrap');
+      const typedText = document.getElementById('typed-text');
+      const highlightBar = document.getElementById('highlight-bar');
+      const blockCursor = document.getElementById('block-cursor');
+      const cornerDotsWrap = document.getElementById('corner-dots-wrap');
+      const dotsCanvas = document.getElementById('dots-canvas');
+      const dCtx = dotsCanvas.getContext('2d');
+      const leftFeedWrap = document.getElementById('left-feed-wrap');
+      const timelineDock = document.getElementById('timeline-dock');
+      const timelinePointer = document.getElementById('timeline-pointer');
+      const timelineTrackPip = document.getElementById('timeline-track-pip');
+      const timelineClock = document.getElementById('timeline-clock');
+      const timelineProgress = document.getElementById('timeline-progress');
+      const timelineTicks = document.getElementById('timeline-ticks');
 
-      // DOM refs
-      const body = document.body;
-      const canvas = document.getElementById('bg-canvas');
-      const ctx = canvas.getContext('2d', { alpha: true });
-      const logoRig = document.getElementById('logo-rig');
-      const emblemWrap = document.getElementById('emblem-wrap');
-      const shadowFar = document.getElementById('shadow-far');
-      const shadowNear = document.getElementById('shadow-near');
-      const sheenRect = document.getElementById('sheen-rect');
-      const ambientHalo = document.getElementById('ambient-halo');
-      const brandWordmark = document.getElementById('brand-wordmark');
-      const hudLayer = document.getElementById('hud-layer');
-      const hudSubtitle = document.getElementById('hud-subtitle');
-      const hudModeLabel = document.getElementById('hud-mode-label');
-      const hudCoords = document.getElementById('hud-coords');
-      const clockTime = document.getElementById('clock-time');
-      const clockDate = document.getElementById('clock-date');
-      const previewDock = document.getElementById('preview-dock');
+      // ============================================================
+      // 1. Centerpiece Typewriter Engine
+      // ============================================================
+      const WORD = 'Anroeda';
+      let textColorIdx = 1; // start on #A3DFFC
+      let charCount = WORD.length;
+      let phase = 'hold';
+      let timerId = null;
 
-      if (isWallpaperEngine) {
-        previewDock.classList.add('hidden');
+      function pickNextTextColor() {
+        let next = textColorIdx;
+        while (next === textColorIdx) next = Math.floor(Math.random() * TEXT_COLORS.length);
+        textColorIdx = next;
+        root.style.setProperty('--text-color', TEXT_COLORS[textColorIdx]);
       }
 
-      // ============================================================
-      // 2. Theme & Visual Application
-      // ============================================================
-      function resolveActiveTheme() {
-        if (config.theme !== 'auto') return config.theme;
-        const h = new Date().getHours();
-        return (h >= 7 && h < 19) ? 'studio' : 'obsidian';
+      function renderText() {
+        typedText.textContent = WORD.slice(0, charCount);
+        typedWrap.classList.toggle('is-empty', charCount === 0);
+        blockCursor.classList.toggle('is-solid', phase === 'typing' || phase === 'deleting');
       }
 
-      function applyConfig() {
-        const activeTheme = resolveActiveTheme();
-        body.setAttribute('data-theme', activeTheme);
-        document.documentElement.style.setProperty('--logo-scale', String(config.logoScale));
-        brandWordmark.classList.toggle('is-hidden', !config.showWordmark);
-        hudLayer.classList.toggle('is-hidden', !config.showHud);
-        hudSubtitle.textContent = config.subtitle || 'ANROEDA // STUDIO OS';
-        hudModeLabel.textContent = `${config.bgStyle.toUpperCase()} · ${activeTheme.toUpperCase()}`;
-      }
-
-      // ============================================================
-      // 3. Clock & Date Updater
-      // ============================================================
-      const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-      const DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-
-      function updateClock() {
-        const now = new Date();
-        const hh = String(now.getHours()).padStart(2, '0');
-        const mm = String(now.getMinutes()).padStart(2, '0');
-        clockTime.textContent = `${hh}:${mm}`;
-        clockDate.textContent = `${MONTHS[now.getMonth()]} ${String(now.getDate()).padStart(2, '0')} · ${DAYS[now.getDay()]}`;
-        if (config.theme === 'auto') {
-          const t = resolveActiveTheme();
-          if (body.getAttribute('data-theme') !== t) applyConfig();
+      function scheduleTypewriter() {
+        if (timerId) clearTimeout(timerId);
+        if (phase === 'hold') {
+          renderText();
+          timerId = setTimeout(() => {
+            phase = 'deleting';
+            scheduleTypewriter();
+          }, Math.max(1, config.holdSeconds) * 1000);
+        } else if (phase === 'deleting') {
+          if (charCount > 0) {
+            charCount -= 1;
+            renderText();
+            timerId = setTimeout(scheduleTypewriter, config.deleteMs);
+          } else {
+            phase = 'empty';
+            renderText();
+            timerId = setTimeout(() => {
+              pickNextTextColor();
+              phase = 'typing';
+              scheduleTypewriter();
+            }, config.emptyPauseMs);
+          }
+        } else if (phase === 'typing') {
+          if (charCount < WORD.length) {
+            charCount += 1;
+            renderText();
+            timerId = setTimeout(scheduleTypewriter, config.typeMs);
+          } else {
+            phase = 'hold';
+            scheduleTypewriter();
+          }
         }
       }
-      updateClock();
-      setInterval(updateClock, 10000);
 
       // ============================================================
-      // 4. Interaction, Physics & Genesis Pulses
+      // 2. Top-Right Subtle 4x4 Wind-Tethered Dot Constellation
       // ============================================================
-      let width = window.innerWidth;
-      let height = window.innerHeight;
-      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const NEUTRAL_DOT = [78, 82, 90];
+      const BASE_R = 1.85;
+      const ACTIVE_R = 3.85;
 
-      // Normalized mouse target (-1 to 1)
-      const pointer = {
-        tx: 0, ty: 0,
-        x: 0, y: 0,
-        px: width * 0.5, py: height * 0.5,
-        spx: width * 0.5, spy: height * 0.5,
-        active: false
-      };
+      let dW = 160, dH = 160;
+      const nodes = [];
+      let dotColorIdx = Math.floor(Math.random() * BRAND_RGB.length);
+      let activeDotRgb = BRAND_RGB[dotColorIdx];
+      let originNode = null;
+      let branches = [];
+      let cycleTime = 0;
+      let originWoke = false;
+      let originReset = false;
 
-      // Pulse ripples radiating from the Anroeda mark
-      const pulses = [];
-      let sheenSweep = 0; // 0..1 when sweeping across logo
-
-      function triggerPulse(strength = 1) {
-        pulses.push({
-          radius: 0,
-          maxRadius: Math.hypot(width, height) * 0.62,
-          alpha: 0.34 * strength,
-          speed: 0.55 + 0.15 * strength
-        });
-        sheenSweep = 0.001;
+      function windNoise(x, y, t) {
+        return (
+          Math.sin(x * 0.022 + t * 1.15) * 0.50 +
+          Math.cos(y * 0.026 - t * 0.85 + x * 0.009) * 0.32 +
+          Math.sin((x - y) * 0.032 + t * 1.95) * 0.18
+        );
       }
 
-      window.addEventListener('mousemove', (e) => {
-        pointer.active = true;
-        pointer.px = e.clientX;
-        pointer.py = e.clientY;
-        pointer.tx = (e.clientX / width) * 2 - 1;
-        pointer.ty = (e.clientY / height) * 2 - 1;
-      });
+      function buildDotGrid() {
+        nodes.length = 0;
+        const pad = 14;
+        const cols = Math.max(3, Math.min(10, config.dotsCols));
+        const rows = Math.max(3, Math.min(10, config.dotsRows));
+        const step = Math.min((dW - pad * 2) / (cols - 1), (dH - pad * 2) / (rows - 1));
+        const aw = step * (cols - 1);
+        const ox = dW - pad - aw;
+        const oy = pad;
 
-      window.addEventListener('mouseleave', () => {
-        pointer.active = false;
-        pointer.tx = 0;
-        pointer.ty = 0;
-      });
-
-      logoRig.addEventListener('click', () => triggerPulse(1.15));
-
-      // Gentle startup brand pulse
-      setTimeout(() => triggerPulse(0.95), 450);
-
-      // ============================================================
-      // 5. Wallpaper Engine Audio Listener
-      // ============================================================
-      let audioLevel = 0;
-      let smoothAudio = 0;
-      const audioBins = new Float32Array(64);
-
-      if (typeof window.wallpaperRegisterAudioListener === 'function') {
-        window.wallpaperRegisterAudioListener((audioArray) => {
-          if (!config.audioReactive || !audioArray || !audioArray.length) {
-            audioLevel = 0;
-            return;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const bx = ox + c * step;
+            const by = oy + r * step;
+            nodes.push({
+              id: r * cols + c, r, c, bx, by, x: bx, y: by, vx: 0, vy: 0,
+              stiffness: 24 + Math.random() * 14,
+              damping: 4.4 + Math.random() * 1.2,
+              flPhase: Math.random() * Math.PI * 2,
+              flFreq: 1.7 + Math.random() * 1.4,
+              radius: BASE_R, targetR: BASE_R, rRate: 12,
+              colorMix: 0, targetMix: 0, cRate: 10, pop: 0
+            });
           }
-          // Average left + right channels (128 values -> 64 bins)
-          let sum = 0;
-          const half = Math.min(64, audioArray.length >> 1);
-          for (let i = 0; i < half; i++) {
-            const v = Math.min(1, ((audioArray[i] || 0) + (audioArray[i + half] || 0)) * 0.5);
-            audioBins[i] = audioBins[i] * 0.72 + v * 0.28;
-            if (i < 16) sum += v; // bass & low-mid emphasis
-          }
-          audioLevel = Math.min(1, (sum / 16) * 1.6);
+        }
+      }
+
+      function pickDotCluster() {
+        if (!nodes.length) return;
+        nodes.forEach((n) => {
+          n.targetR = BASE_R;
+          n.targetMix = 0;
+          n.rRate = 8;
+          n.cRate = 8;
+          n.pop = 0;
         });
-      }
 
-      // ============================================================
-      // 6. Canvas Sizing & Theme Palette Helpers
-      // ============================================================
-      function resize() {
-        width = window.innerWidth;
-        height = window.innerHeight;
-        dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.round(width * dpr);
-        canvas.height = Math.round(height * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      }
-      window.addEventListener('resize', resize);
-      resize();
+        let nxtC = dotColorIdx;
+        while (nxtC === dotColorIdx) nxtC = Math.floor(Math.random() * BRAND_RGB.length);
+        dotColorIdx = nxtC;
+        activeDotRgb = BRAND_RGB[dotColorIdx];
 
-      function getCanvasPalette() {
-        const t = body.getAttribute('data-theme');
-        if (t === 'obsidian') {
+        const cols = Math.max(3, Math.min(10, config.dotsCols));
+        const rows = Math.max(3, Math.min(10, config.dotsRows));
+        // Always prefer inner center nodes so rays radiate outward in all directions
+        const innerCols = Math.max(1, cols - 2);
+        const innerRows = Math.max(1, rows - 2);
+        const rc = 1 + Math.floor(Math.random() * innerCols);
+        const rr = 1 + Math.floor(Math.random() * innerRows);
+        originNode = nodes[rr * cols + rc];
+
+        const maxDist = cols <= 4 ? 2.4 : Math.min(4.2, Math.max(2.6, Math.min(cols, rows) * 0.65));
+        const pool = nodes.filter((n) => {
+          if (n.id === originNode.id) return false;
+          const d = Math.hypot(n.c - originNode.c, n.r - originNode.r);
+          return d >= 1.0 && d <= maxDist;
+        });
+
+        for (let i = pool.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [pool[i], pool[j]] = [pool[j], pool[i]];
+        }
+
+        const targets = [];
+        const usedAngles = [];
+        const usedQuadrants = new Set();
+        const need = 4;
+
+        // First pass: pick targets spanning distinct quadrants with wide angular spread
+        for (const cand of pool) {
+          if (targets.length >= need) break;
+          const dx = cand.c - originNode.c;
+          const dy = cand.r - originNode.r;
+          const ang = Math.atan2(dy, dx);
+          const quad = (dx >= 0 ? 1 : 0) + (dy >= 0 ? 2 : 0);
+          if (usedQuadrants.has(quad)) continue;
+          const overlap = usedAngles.some((ua) => {
+            let diff = Math.abs(ang - ua);
+            if (diff > Math.PI) diff = Math.PI * 2 - diff;
+            return diff < 0.72;
+          });
+          if (!overlap) {
+            targets.push(cand);
+            usedAngles.push(ang);
+            usedQuadrants.add(quad);
+          }
+        }
+        // Fallback fill if fewer than `need` quadrants were available
+        for (const cand of pool) {
+          if (targets.length >= need) break;
+          if (targets.includes(cand)) continue;
+          const ang = Math.atan2(cand.r - originNode.r, cand.c - originNode.c);
+          const overlap = usedAngles.some((ua) => {
+            let diff = Math.abs(ang - ua);
+            if (diff > Math.PI) diff = Math.PI * 2 - diff;
+            return diff < 0.55;
+          });
+          if (!overlap) {
+            targets.push(cand);
+            usedAngles.push(ang);
+          }
+        }
+
+        const order = targets.map((_, i) => i).sort(() => Math.random() - 0.5);
+        branches = targets.map((t, idx) => {
+          const distG = Math.hypot(t.c - originNode.c, t.r - originNode.r);
           return {
-            ink: [232, 238, 250],
-            accent: [150, 185, 255],
-            dotBaseAlpha: 0.13,
-            ringAlpha: 0.11,
-            silkA: 'rgba(130, 165, 255, 0.085)',
-            silkB: 'rgba(215, 225, 245, 0.055)'
+            target: t,
+            extDur: 0.30 + distG * 0.09,
+            retDelay: order.indexOf(idx) * 0.14,
+            retDur: 0.44 + distG * 0.06,
+            prog: 0,
+            arrived: false,
+            detached: false
+          };
+        });
+
+        cycleTime = 0;
+        originWoke = false;
+        originReset = false;
+      }
+
+      function resizeDots() {
+        const rect = cornerDotsWrap.getBoundingClientRect();
+        dW = Math.max(90, rect.width);
+        dH = Math.max(90, rect.height);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        dotsCanvas.width = Math.round(dW * dpr);
+        dotsCanvas.height = Math.round(dH * dpr);
+        dCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        buildDotGrid();
+        pickDotCluster();
+      }
+
+      function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+      function easeInOutCubic(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+      function lerp(a, b, t) { return a + (b - a) * t; }
+
+      function tickDots(dt, elapsed) {
+        if (!config.showDots || !nodes.length) return;
+        cycleTime += dt;
+
+        const T_ORIGIN = 0.85;
+        const T_SHOOT = 1.42;
+        const maxExt = branches.reduce((m, b) => Math.max(m, b.extDur), 0.5);
+        const T_HOLD_END = T_SHOOT + maxExt + 2.25;
+        const maxRet = branches.reduce((m, b) => Math.max(m, b.retDelay + b.retDur), 0.8);
+        const T_RESET = T_HOLD_END + maxRet + 1.15;
+
+        if (cycleTime >= T_RESET) {
+          pickDotCluster();
+        } else if (cycleTime >= T_HOLD_END) {
+          const rt = cycleTime - T_HOLD_END;
+          let allBack = true;
+          for (let i = 0; i < branches.length; i++) {
+            const b = branches[i];
+            if (rt > b.retDelay) {
+              if (!b.detached) {
+                b.detached = true;
+                b.target.targetR = BASE_R;
+                b.target.targetMix = 0;
+                b.target.rRate = 3.5;
+                b.target.cRate = 3.5;
+              }
+              const p = Math.min(1, (rt - b.retDelay) / b.retDur);
+              b.prog = 1 - easeInOutCubic(p);
+            }
+            if (b.prog > 0.01) allBack = false;
+          }
+          if (allBack && !originReset && originNode) {
+            originReset = true;
+            originNode.targetR = BASE_R;
+            originNode.targetMix = 0;
+            originNode.rRate = 4.5;
+            originNode.cRate = 4.5;
+          }
+        } else if (cycleTime >= T_SHOOT) {
+          const st = cycleTime - T_SHOOT;
+          for (let i = 0; i < branches.length; i++) {
+            const b = branches[i];
+            const raw = Math.min(1, st / b.extDur);
+            b.prog = easeOutCubic(raw);
+            if (raw >= 0.96 && !b.arrived) {
+              b.arrived = true;
+              b.target.targetR = ACTIVE_R;
+              b.target.targetMix = 1;
+              b.target.rRate = 15;
+              b.target.cRate = 14;
+              b.target.pop = 1.0;
+            }
+          }
+        } else if (cycleTime >= T_ORIGIN) {
+          if (!originWoke && originNode) {
+            originWoke = true;
+            originNode.targetR = ACTIVE_R;
+            originNode.targetMix = 1;
+            originNode.rRate = 15;
+            originNode.cRate = 14;
+            originNode.pop = 1.0;
+          }
+        }
+
+        const gustEnv = 0.65 + 0.55 * (Math.sin(elapsed * 0.55) * 0.5 + 0.5);
+        const breezeAng = Math.sin(elapsed * 0.22) * 0.75 + 0.25;
+        const bwX = Math.cos(breezeAng) * gustEnv;
+        const bwY = Math.sin(breezeAng) * gustEnv * 0.65;
+        const str = config.dotsWind;
+
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          const gust = windNoise(n.bx, n.by, elapsed);
+          const cross = windNoise(n.bx + 90, n.by - 70, elapsed * 1.25);
+          const flX = Math.sin(elapsed * n.flFreq + n.flPhase) * 0.85;
+          const flY = Math.cos(elapsed * (n.flFreq * 1.13) + n.flPhase * 1.4) * 0.85;
+
+          const fx = ((bwX * (0.7 + 0.7 * gust) + cross * 0.55) * 34 + flX * 22) * str;
+          const fy = ((bwY * (0.7 + 0.7 * gust) - gust * 0.45) * 34 + flY * 22) * str;
+
+          const dx = n.x - n.bx;
+          const dy = n.y - n.by;
+          n.vx += (fx - n.stiffness * dx - n.damping * n.vx) * dt;
+          n.vy += (fy - n.stiffness * dy - n.damping * n.vy) * dt;
+          n.x += n.vx * dt;
+          n.y += n.vy * dt;
+
+          const maxL = 3.8 * str;
+          const d = Math.hypot(n.x - n.bx, n.y - n.by);
+          if (d > maxL) {
+            n.x = n.bx + ((n.x - n.bx) / d) * maxL;
+            n.y = n.by + ((n.y - n.by) / d) * maxL;
+          }
+
+          n.pop = Math.max(0, n.pop - dt * 3.4);
+          const extra = Math.sin(n.pop * Math.PI) * 1.1;
+          n.radius += (n.targetR + extra - n.radius) * (1 - Math.exp(-dt * n.rRate));
+          n.colorMix += (n.targetMix - n.colorMix) * (1 - Math.exp(-dt * n.cRate));
+        }
+
+        dCtx.clearRect(0, 0, dW, dH);
+        const dScale = Math.max(1, dW / 180);
+        const [cr, cg, cb] = activeDotRgb;
+        const [nr, ng, nb] = NEUTRAL_DOT;
+
+        if (originNode) {
+          dCtx.lineWidth = 1.3 * dScale;
+          dCtx.lineCap = 'round';
+          for (let i = 0; i < branches.length; i++) {
+            const b = branches[i];
+            if (b.prog <= 0.004) continue;
+            const x1 = originNode.x, y1 = originNode.y;
+            const x2 = x1 + (b.target.x - x1) * b.prog;
+            const y2 = y1 + (b.target.y - y1) * b.prog;
+            const alpha = Math.min(0.88, b.prog * 2.0);
+            dCtx.strokeStyle = `rgba(${cr}, ${cg}, ${cb}, ${alpha.toFixed(3)})`;
+            dCtx.beginPath();
+            dCtx.moveTo(x1, y1);
+            dCtx.lineTo(x2, y2);
+            dCtx.stroke();
+          }
+        }
+
+        for (let i = 0; i < nodes.length; i++) {
+          const n = nodes[i];
+          const m = Math.max(0, Math.min(1, n.colorMix));
+          // All resting/unlinked dots remain completely transparent; ONLY dots involved in active links appear with color & shape
+          if (m <= 0.015 && n.pop <= 0.04) continue;
+
+          if (n.pop > 0.04) {
+            dCtx.strokeStyle = `rgba(${cr}, ${cg}, ${cb}, ${(n.pop * 0.42).toFixed(3)})`;
+            dCtx.lineWidth = 0.9 * dScale;
+            dCtx.beginPath();
+            dCtx.arc(n.x, n.y, (n.radius + (1 - n.pop) * 6.0) * dScale, 0, Math.PI * 2);
+            dCtx.stroke();
+          }
+
+          if (m > 0.015) {
+            dCtx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${(m * 0.96).toFixed(3)})`;
+            dCtx.beginPath();
+            dCtx.arc(n.x, n.y, Math.max(0.5, n.radius * (0.45 + 0.55 * m) * dScale), 0, Math.PI * 2);
+            dCtx.fill();
+          }
+        }
+      }
+
+      // ============================================================
+      // 3. Left Ambient Refreshing Frame Stream (News / Chat Rhythm)
+      // ============================================================
+      const FEED_GAP = 10;
+      const feedItems = [];
+      let feedSpawnTimer = 0;
+      let lastWidthBucket = -1;
+
+      // Varied card archetypes (slim single-line, medium, tall multi-line)
+      const FEED_ARCHETYPES = [
+        { hMin: 18, hMax: 24, wMin: 40, wMax: 66, lines: 1 },
+        { hMin: 24, hMax: 32, wMin: 56, wMax: 84, lines: 1 },
+        { hMin: 36, hMax: 52, wMin: 68, wMax: 100, lines: 2 },
+        { hMin: 20, hMax: 28, wMin: 46, wMax: 76, lines: 1 },
+        { hMin: 44, hMax: 62, wMin: 74, wMax: 98, lines: 3 }
+      ];
+
+      function randRange(a, b) {
+        return a + Math.random() * (b - a);
+      }
+
+      function createFeedCard(initialY, instant) {
+        let bucket = Math.floor(Math.random() * FEED_ARCHETYPES.length);
+        if (bucket === lastWidthBucket) bucket = (bucket + 1) % FEED_ARCHETYPES.length;
+        lastWidthBucket = bucket;
+        const arch = FEED_ARCHETYPES[bucket];
+
+        const widthPct = Math.round(randRange(arch.wMin, arch.wMax));
+        const heightPx = Math.round(randRange(arch.hMin, arch.hMax));
+
+        const el = document.createElement('div');
+        el.className = 'feed-item';
+        el.style.width = `${widthPct}%`;
+        el.style.left = '0px';
+        el.style.height = `${heightPx}px`;
+
+        // Occasional subtle brand-color left accent edge
+        if (Math.random() < 0.42) {
+          const acc = document.createElement('span');
+          acc.className = 'feed-accent';
+          acc.style.backgroundColor = BRAND_HEX[Math.floor(Math.random() * BRAND_HEX.length)];
+          el.appendChild(acc);
+        }
+
+        // Whisper-quiet internal skeleton bars so it reads like a live news/chat message
+        for (let i = 0; i < arch.lines; i++) {
+          const ln = document.createElement('span');
+          ln.className = 'feed-line' + (i > 0 ? ' is-sub' : '');
+          const lw = i === arch.lines - 1 ? Math.round(randRange(38, 72)) : Math.round(randRange(68, 92));
+          ln.style.width = lw + '%';
+          el.appendChild(ln);
+        }
+
+        leftFeedWrap.appendChild(el);
+        const startY = instant ? initialY : -(heightPx + 8);
+        const targetY = initialY;
+        const item = {
+          el,
+          height: heightPx,
+          y: startY,
+          targetY,
+          alpha: instant ? 1 : 0,
+          targetAlpha: 1
+        };
+        el.style.transform = `translate3d(0, ${item.y.toFixed(1)}px, 0)`;
+        el.style.opacity = String(item.alpha);
+        return item;
+      }
+
+      function seedFeed() {
+        leftFeedWrap.innerHTML = '';
+        feedItems.length = 0;
+        const maxH = leftFeedWrap.clientHeight || 520;
+        let cursorY = 10;
+        while (cursorY < maxH + 40) {
+          const item = createFeedCard(cursorY, true);
+          feedItems.push(item);
+          cursorY += item.height + FEED_GAP;
+        }
+        feedSpawnTimer = randRange(1.2, 2.2);
+      }
+
+      function pushNewFeedCard() {
+        const item = createFeedCard(10, false);
+        const shift = item.height + FEED_GAP;
+        for (let i = 0; i < feedItems.length; i++) {
+          feedItems[i].targetY += shift;
+        }
+        feedItems.unshift(item);
+      }
+
+      function tickFeed(dt) {
+        if (!config.showFeed) return;
+        const maxH = leftFeedWrap.clientHeight || 520;
+        feedSpawnTimer -= dt * config.feedSpeed;
+        if (feedSpawnTimer <= 0) {
+          pushNewFeedCard();
+          feedSpawnTimer = randRange(1.35, 2.65);
+        }
+
+        const ease = 1 - Math.exp(-dt * 6.8);
+        const alphaEase = 1 - Math.exp(-dt * 5.2);
+
+        for (let i = feedItems.length - 1; i >= 0; i--) {
+          const it = feedItems[i];
+          it.y += (it.targetY - it.y) * ease;
+          it.alpha += (it.targetAlpha - it.alpha) * alphaEase;
+          it.el.style.transform = `translate3d(0, ${it.y.toFixed(2)}px, 0)`;
+          it.el.style.opacity = it.alpha.toFixed(3);
+
+          // Safely prune cards well past the invisible bottom mask edge
+          if (it.y > maxH + 36) {
+            it.el.remove();
+            feedItems.splice(i, 1);
+          }
+        }
+      }
+
+      // ============================================================
+      // 4. Floating Background Century Concept Words (-60°..+60°, <= 8s, Pre-Planned Non-Overlapping Paths)
+      // ============================================================
+      const CONCEPT_WORDS = [
+        'discover',
+        'innovate',
+        'plan',
+        'research',
+        'create',
+        'explore',
+        'design',
+        'imagine',
+        'build',
+        'evolve',
+        'craft',
+        'think'
+      ];
+
+      const WORD_COUNT = 8;
+      const MAX_WORD_LIFE = 8.0; // Strictly <= 8 seconds max lifespan per word
+      const floatingWords = [];
+
+      // Exact continuous-time minimum center distance between two linear trajectories on t in [0, T]
+      function minTrajectoryDist(x1, y1, vx1, vy1, x2, y2, vx2, vy2, T) {
+        const dx = x2 - x1, dy = y2 - y1;
+        const dvx = vx2 - vx1, dvy = vy2 - vy1;
+        const dv2 = dvx * dvx + dvy * dvy;
+        let tStar = 0;
+        if (dv2 > 1e-6) {
+          tStar = Math.max(0, Math.min(T, -(dx * dvx + dy * dvy) / dv2));
+        }
+        return Math.hypot(dx + dvx * tStar, dy + dvy * tStar);
+      }
+
+      function spawnFloatingWord(staggeredAge) {
+        const vw = window.innerWidth || 1280;
+        const vh = window.innerHeight || 720;
+        const scaleF = Math.max(0.75, vw / 1280);
+        const activeTexts = new Set(floatingWords.map((o) => o && o.text));
+        const avail = CONCEPT_WORDS.filter((w) => !activeTexts.has(w));
+        const pool = avail.length ? avail : CONCEPT_WORDS;
+        const text = pool[Math.floor(Math.random() * pool.length)];
+        const baseSize = 22 + Math.random() * 14;
+
+        const el = document.createElement('span');
+        el.className = 'float-word';
+        el.textContent = text;
+        el.style.fontSize = Math.round(baseSize * scaleF) + 'px';
+        if (Math.random() < 0.35) el.style.fontStyle = 'italic';
+        el.style.opacity = '0';
+        floatingWordsLayer.appendChild(el);
+
+        const wPx = el.offsetWidth || (text.length * baseSize * 0.55);
+        const hPx = el.offsetHeight || baseSize;
+        // Conservative rotational clearance radius so rotated (-60°..+60°) words never overlap in flight
+        const safeR = Math.hypot(wPx * 0.5, hPx * 0.5) * 0.88 + 12;
+
+        const life = 5.6 + Math.random() * (MAX_WORD_LIFE - 5.6); // 5.6s .. 8.0s strictly <= 8s
+        const initAge = staggeredAge ? Math.random() * (life * 0.65) : 0;
+        const remLife = Math.max(1.2, life - initAge);
+        const spdMult = config.wordsSpeed;
+
+        const padX = Math.max(92, wPx * 0.56);
+        const padTop = 52;
+        const padBot = 92;
+
+        // Pre-plan a smooth straight trajectory guaranteed to stay in-bounds & avoid all active words over [0, remLife]
+        let best = null;
+        let bestMargin = -Infinity;
+
+        for (let attempt = 0; attempt < 48; attempt++) {
+          const driftAng = Math.random() * Math.PI * 2;
+          const driftSpd = 10 + Math.random() * 12;
+          const vx = Math.cos(driftAng) * driftSpd;
+          const vy = Math.sin(driftAng) * driftSpd;
+          const effVx = vx * spdMult;
+          const effVy = vy * spdMult;
+
+          // Choose start point so both start (t=0) and end (t=remLife) stay comfortably inside bounds
+          const minX = Math.max(padX, padX - effVx * remLife);
+          const maxX = Math.min(vw - padX, vw - padX - effVx * remLife);
+          const minY = Math.max(padTop, padTop - effVy * remLife);
+          const maxY = Math.min(vh - padBot, vh - padBot - effVy * remLife);
+          if (maxX <= minX + 10 || maxY <= minY + 10) continue;
+
+          const sx = minX + Math.random() * (maxX - minX);
+          const sy = minY + Math.random() * (maxY - minY);
+
+          // Check minimum clearance against every currently active word over their shared future lifespan
+          let minMargin = Infinity;
+          for (let i = 0; i < floatingWords.length; i++) {
+            const o = floatingWords[i];
+            if (!o) continue;
+            const oRem = Math.max(0, o.life - o.age);
+            const sharedT = Math.min(remLife, oRem);
+            if (sharedT <= 0.05) continue;
+            const dMin = minTrajectoryDist(
+              sx, sy, effVx, effVy,
+              o.x, o.y, o.vx * spdMult, o.vy * spdMult,
+              sharedT
+            );
+            const margin = dMin - (safeR + o.safeR);
+            if (margin < minMargin) minMargin = margin;
+          }
+
+          // Gently discourage paths passing right across the dead-center Anroeda lockup
+          const midX = sx + effVx * (remLife * 0.5);
+          const midY = sy + effVy * (remLife * 0.5);
+          const centerDist = Math.hypot((midX - vw * 0.5) / (vw * 0.24), (midY - vh * 0.5) / (vh * 0.16));
+          const centerPenalty = centerDist < 1.0 ? -(1.0 - centerDist) * 45 : 0;
+          const score = minMargin + centerPenalty;
+
+          if (score > bestMargin) {
+            bestMargin = score;
+            best = { sx, sy, vx, vy };
+          }
+          if (minMargin >= 10 && centerDist >= 1.0) break;
+        }
+
+        if (!best) {
+          best = {
+            sx: padX + Math.random() * Math.max(20, vw - padX * 2),
+            sy: padTop + Math.random() * Math.max(20, vh - padTop - padBot),
+            vx: 0,
+            vy: 0
           };
         }
-        if (t === 'titanium') {
-          return {
-            ink: [220, 226, 236],
-            accent: [165, 185, 215],
-            dotBaseAlpha: 0.14,
-            ringAlpha: 0.12,
-            silkA: 'rgba(170, 188, 218, 0.08)',
-            silkB: 'rgba(240, 244, 250, 0.05)'
-          };
-        }
-        // studio (light paper)
+
         return {
-          ink: [17, 18, 20],
-          accent: [55, 65, 85],
-          dotBaseAlpha: 0.13,
-          ringAlpha: 0.085,
-          silkA: 'rgba(120, 132, 155, 0.085)',
-          silkB: 'rgba(18, 22, 30, 0.04)'
+          el,
+          text,
+          x: best.sx,
+          y: best.sy,
+          vx: best.vx,
+          vy: best.vy,
+          safeR,
+          rotPhase: Math.random() * Math.PI * 2,
+          rotFreq: 0.20 + Math.random() * 0.16, // Smoothly swings between -60° and +60°
+          baseAlpha: 0.056 + Math.random() * 0.020,
+          age: initAge,
+          life
         };
       }
 
-      // ============================================================
-      // 7. Background Renderers (60fps High-DPI Canvas)
-      // ============================================================
-      function drawDotField(time, pal) {
-        const cx = width * 0.5;
-        const cy = height * 0.5;
-        const spacing = Math.max(28, Math.min(44, Math.round(width / 46)));
-        const cols = Math.ceil(width / spacing) + 2;
-        const rows = Math.ceil(height / spacing) + 2;
-        const offsetX = (width - (cols - 1) * spacing) * 0.5;
-        const offsetY = (height - (rows - 1) * spacing) * 0.5;
-        const maxDist = Math.hypot(cx, cy);
-        const [r, g, b] = pal.ink;
-
-        for (let row = 0; row < rows; row++) {
-          const gy = offsetY + row * spacing;
-          for (let col = 0; col < cols; col++) {
-            const gx = offsetX + col * spacing;
-            const dxC = gx - cx;
-            const dyC = gy - cy;
-            const distC = Math.hypot(dxC, dyC);
-
-            // Organic radial architectural wave
-            const wave = Math.sin(distC * 0.011 - time * 1.15) * 0.5 + 0.5;
-
-            // Cursor proximity glow + subtle repulsion
-            const dxM = gx - pointer.spx;
-            const dyM = gy - pointer.spy;
-            const distM = Math.hypot(dxM, dyM);
-            const hover = pointer.active ? Math.max(0, 1 - distM / 220) : 0;
-            const hoverEase = hover * hover;
-
-            // Pulse wave boost
-            let pulseBoost = 0;
-            for (let p = 0; p < pulses.length; p++) {
-              const band = Math.abs(distC - pulses[p].radius);
-              if (band < 70) {
-                pulseBoost += (1 - band / 70) * pulses[p].alpha * 2.2;
-              }
-            }
-
-            // Soft vignette falloff toward edges + clear breathing zone behind logo
-            const edgeFade = Math.max(0, 1 - (distC / (maxDist * 0.96)) ** 1.7);
-            const centerQuiet = Math.min(1, Math.max(0.22, (distC - 70) / 140));
-            const alpha =
-              (pal.dotBaseAlpha * (0.35 + 0.65 * wave) * edgeFade * centerQuiet) +
-              hoverEase * 0.34 +
-              pulseBoost * 0.38;
-
-            if (alpha < 0.008) continue;
-
-            const push = hoverEase * 6 * config.parallaxStrength;
-            const px = gx + (distM > 1 ? (dxM / distM) * push : 0);
-            const py = gy + (distM > 1 ? (dyM / distM) * push : 0);
-            const radius = 0.85 + wave * 0.5 + hoverEase * 1.35 + pulseBoost * 1.1 + smoothAudio * 0.6;
-
-            ctx.fillStyle = `rgba(${r},${g},${b},${Math.min(0.65, alpha)})`;
-            ctx.beginPath();
-            ctx.arc(px, py, radius, 0, Math.PI * 2);
-            ctx.fill();
-          }
+      function buildFloatingWords() {
+        floatingWordsLayer.innerHTML = '';
+        floatingWords.length = 0;
+        for (let i = 0; i < WORD_COUNT; i++) {
+          floatingWords.push(spawnFloatingWord(true));
         }
       }
 
-      function drawSilkLight(time, pal) {
-        const cx = width * 0.5;
-        const cy = height * 0.5;
+      function tickFloatingWords(dt, elapsed) {
+        if (!config.showWords || !floatingWords.length) return;
+        const vw = window.innerWidth || 1280;
+        const vh = window.innerHeight || 720;
+        const spd = config.wordsSpeed;
 
-        // 3 ultra-soft drifting light ribbons (Apple / Linear keynote feel)
-        ctx.save();
-        for (let i = 0; i < 3; i++) {
-          const phase = time * (0.28 + i * 0.08) + i * 2.1;
-          const x = cx + Math.sin(phase) * width * 0.22 - pointer.x * 36 * config.parallaxStrength;
-          const y = cy + Math.cos(phase * 0.82) * height * 0.16 - pointer.y * 28 * config.parallaxStrength;
-          const rx = width * (0.36 + i * 0.08) * (1 + smoothAudio * 0.08);
-          const ry = height * (0.24 + i * 0.06);
-
-          ctx.save();
-          ctx.translate(x, y);
-          ctx.rotate(Math.sin(phase * 0.5) * 0.45 + i * 0.7);
-          const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
-          grad.addColorStop(0, i % 2 === 0 ? pal.silkA : pal.silkB);
-          grad.addColorStop(1, 'rgba(0,0,0,0)');
-          ctx.fillStyle = grad;
-          ctx.scale(1, ry / rx);
-          ctx.beginPath();
-          ctx.arc(0, 0, rx, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-        }
-        ctx.restore();
-      }
-
-      function drawOrbitRings(time, pal) {
-        const cx = width * 0.5 - pointer.x * 16 * config.parallaxStrength;
-        const cy = height * 0.5 - pointer.y * 12 * config.parallaxStrength;
-        const baseR = Math.min(width, height) * 0.22 * config.logoScale;
-        const [r, g, b] = pal.ink;
-
-        ctx.save();
-        ctx.translate(cx, cy);
-
-        // 3 precision architectural concentric rings
-        for (let i = 0; i < 3; i++) {
-          const rad = baseR * (1.05 + i * 0.55) * (1 + smoothAudio * (0.025 + i * 0.01));
-          const rot = time * (i % 2 === 0 ? 0.06 : -0.045) + i * 1.1;
-
-          ctx.save();
-          ctx.rotate(rot);
-          ctx.strokeStyle = `rgba(${r},${g},${b},${pal.ringAlpha * (1 - i * 0.22)})`;
-          ctx.lineWidth = 1;
-          ctx.setLineDash(i === 1 ? [3, 9] : [Math.PI * rad * 0.42, Math.PI * rad * 0.08]);
-          ctx.beginPath();
-          ctx.arc(0, 0, rad, 0, Math.PI * 2);
-          ctx.stroke();
-
-          // Subtle cardinal precision ticks on outer ring
-          if (i === 0) {
-            ctx.setLineDash([]);
-            for (let k = 0; k < 4; k++) {
-              const ang = (k * Math.PI) / 2;
-              ctx.beginPath();
-              ctx.moveTo(Math.cos(ang) * (rad - 5), Math.sin(ang) * (rad - 5));
-              ctx.lineTo(Math.cos(ang) * (rad + 5), Math.sin(ang) * (rad + 5));
-              ctx.stroke();
-            }
-          }
-          ctx.restore();
-        }
-
-        ctx.restore();
-      }
-
-      function drawAudioRing(time, pal) {
-        if (!config.audioReactive || smoothAudio < 0.012) return;
-        const cx = width * 0.5;
-        const cy = height * 0.5;
-        const baseR = Math.min(width, height) * 0.175 * config.logoScale;
-        const [r, g, b] = pal.accent;
-
-        ctx.save();
-        ctx.translate(cx, cy);
-        ctx.strokeStyle = `rgba(${r},${g},${b},${Math.min(0.42, smoothAudio * 0.65)})`;
-        ctx.lineWidth = 1.25;
-        ctx.beginPath();
-        const pts = 64;
-        for (let i = 0; i <= pts; i++) {
-          const idx = i % pts;
-          const ang = (idx / pts) * Math.PI * 2 + time * 0.15;
-          const amp = (audioBins[idx] || 0) * 34;
-          const rad = baseR + amp;
-          const x = Math.cos(ang) * rad;
-          const y = Math.sin(ang) * rad;
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.closePath();
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      function drawPulses(dt, pal) {
-        const cx = width * 0.5;
-        const cy = height * 0.5;
-        const [r, g, b] = pal.ink;
-
-        for (let i = pulses.length - 1; i >= 0; i--) {
-          const p = pulses[i];
-          p.radius += dt * 420 * p.speed;
-          const progress = p.radius / p.maxRadius;
-          const a = p.alpha * (1 - progress) * (1 - progress);
-
-          if (progress >= 1 || a < 0.002) {
-            pulses.splice(i, 1);
+        for (let i = 0; i < floatingWords.length; i++) {
+          const w = floatingWords[i];
+          w.age += dt;
+          if (w.age >= w.life) {
+            w.el.remove();
+            floatingWords[i] = null;
+            floatingWords[i] = spawnFloatingWord(false);
             continue;
           }
 
-          ctx.strokeStyle = `rgba(${r},${g},${b},${a})`;
-          ctx.lineWidth = 1.25;
-          ctx.beginPath();
-          ctx.arc(cx, cy, p.radius, 0, Math.PI * 2);
-          ctx.stroke();
+          w.x += w.vx * dt * spd;
+          w.y += w.vy * dt * spd;
+
+          const deg = Math.sin(elapsed * w.rotFreq * spd + w.rotPhase) * 60;
+          const fadeIn = Math.min(1, w.age / 0.95);
+          const fadeOut = Math.min(1, (w.life - w.age) / 1.15);
+          const lifeEnv = Math.max(0, Math.min(fadeIn, fadeOut));
+
+          const dxC = (w.x - vw * 0.5) / (vw * 0.24);
+          const dyC = (w.y - vh * 0.5) / (vh * 0.16);
+          const distC = Math.hypot(dxC, dyC);
+          const centerGuard = distC < 1.0 ? 0.30 + 0.70 * distC : 1.0;
+
+          const alpha = w.baseAlpha * lifeEnv * centerGuard;
+          w.el.style.transform = `translate3d(${w.x.toFixed(1)}px, ${w.y.toFixed(1)}px, 0) translate(-50%, -50%) rotate(${deg.toFixed(2)}deg)`;
+          w.el.style.opacity = alpha.toFixed(3);
         }
       }
 
       // ============================================================
-      // 8. Main Animation Loop
+      // 5. Bottom-Right Live Apparent Temperature & Weather Engine (Open-Meteo)
       // ============================================================
-      let lastTs = performance.now();
-      let elapsed = 0;
-      let nextAutoSheen = 7.5;
+      const WEATHER_CODE_ZH = {
+        0: '晴', 1: '晴', 2: '多云', 3: '阴',
+        45: '雾', 48: '冻雾',
+        51: '毛毛雨', 53: '毛毛雨', 55: '细雨',
+        56: '冻毛毛雨', 57: '冻雨',
+        61: '小雨', 63: '中雨', 65: '大雨',
+        66: '冻雨', 67: '强冻雨',
+        71: '小雪', 73: '中雪', 75: '大雪', 77: '雪粒',
+        80: '阵雨', 81: '中阵雨', 82: '强阵雨',
+        85: '阵雪', 86: '强阵雪',
+        95: '雷阵雨', 96: '雷暴冰雹', 99: '强雷暴'
+      };
 
-      function tick(now) {
-        const rawDt = Math.min(0.05, (now - lastTs) / 1000);
-        lastTs = now;
-        const dt = rawDt * config.animSpeed;
-        elapsed += dt;
+      const KNOWN_COORDS = {
+        '温州': { lat: 27.9943, lon: 120.6994 },
+        'wenzhou': { lat: 27.9943, lon: 120.6994 },
+        '杭州': { lat: 30.2741, lon: 120.1551 },
+        '上海': { lat: 31.2304, lon: 121.4737 },
+        '北京': { lat: 39.9042, lon: 116.4074 },
+        '广州': { lat: 23.1291, lon: 113.2644 },
+        '深圳': { lat: 22.5431, lon: 114.0579 }
+      };
 
-        // Smooth pointer spring interpolation
-        const ease = 1 - Math.exp(-rawDt * 5.2);
-        pointer.x += (pointer.tx - pointer.x) * ease;
-        pointer.y += (pointer.ty - pointer.y) * ease;
-        pointer.spx += (pointer.px - pointer.spx) * ease;
-        pointer.spy += (pointer.py - pointer.spy) * ease;
+      let weatherTimer = null;
 
-        // Smooth audio envelope
-        smoothAudio += (audioLevel - smoothAudio) * (1 - Math.exp(-rawDt * 12));
+      function renderLocationLabel() {
+        const prov = String(config.weatherProvince || '').trim();
+        const city = String(config.weatherCity || '').trim();
+        locProvinceEl.textContent = prov;
+        locCityEl.textContent = city;
+        locDotEl.style.display = prov && city ? 'inline-block' : 'none';
+      }
 
-        // Subtle periodic specular sheen sweep (every ~9s)
-        if (elapsed > nextAutoSheen) {
-          sheenSweep = 0.001;
-          nextAutoSheen = elapsed + 9.5;
+      async function fetchWithTimeout(url, ms) {
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const tid = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
+        try {
+          return await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+        } finally {
+          if (tid) clearTimeout(tid);
         }
-        if (sheenSweep > 0) {
-          sheenSweep += rawDt * 0.85;
-          if (sheenSweep >= 1) sheenSweep = 0;
+      }
+
+      async function resolveCityCoords(cityName) {
+        const key = String(cityName || '').trim().toLowerCase();
+        if (KNOWN_COORDS[key]) return KNOWN_COORDS[key];
+        try {
+          const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(cityName)}&count=1&language=zh&format=json`;
+          const res = await fetchWithTimeout(url, 3500);
+          if (!res.ok) return null;
+          const data = await res.json();
+          if (data && data.results && data.results.length) {
+            return { lat: data.results[0].latitude, lon: data.results[0].longitude };
+          }
+        } catch (_) {}
+        return KNOWN_COORDS['温州'];
+      }
+
+      async function refreshLiveWeather() {
+        renderLocationLabel();
+        if (!config.showWeather) return;
+        const city = String(config.weatherCity || '温州').trim();
+        const cacheKey = `anroeda_weather_${city}`;
+        try {
+          const cached = localStorage.getItem(cacheKey);
+          if (cached) weatherLineEl.textContent = cached;
+        } catch (_) {}
+
+        try {
+          const coords = await resolveCityCoords(city);
+          if (!coords) return;
+          const url = `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}&current=apparent_temperature,weather_code&timezone=auto`;
+          const res = await fetchWithTimeout(url, 3500);
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data && data.current && typeof data.current.apparent_temperature === 'number') {
+            const feels = Math.round(data.current.apparent_temperature);
+            const desc = WEATHER_CODE_ZH[data.current.weather_code] || '多云';
+            const txt = `${feels}° ${desc}`;
+            weatherLineEl.textContent = txt;
+            try { localStorage.setItem(cacheKey, txt); } catch (_) {}
+          }
+        } catch (_) {
+          // Offline / sandboxed preview keeps clean fallback ("12° 小雨" or last cached value)
         }
+      }
 
-        // ---- Update Emblem 3D Levitation + Physical Shadow ----
-        const breathY = Math.sin(elapsed * 1.05) * 5.2;
-        const breathScale = 1 + Math.sin(elapsed * 1.05) * 0.008 + smoothAudio * 0.045;
-        const tiltY = pointer.x * 11 * config.parallaxStrength;
-        const tiltX = -pointer.y * 9 * config.parallaxStrength;
-        const shiftX = pointer.x * 12 * config.parallaxStrength;
-        const shiftY = pointer.y * 9 * config.parallaxStrength + breathY;
-
-        logoRig.style.transform = `translate3d(${shiftX.toFixed(2)}px, ${shiftY.toFixed(2)}px, 0)`;
-        emblemWrap.style.transform = `rotateX(${tiltX.toFixed(2)}deg) rotateY(${tiltY.toFixed(2)}deg) scale(${breathScale.toFixed(4)})`;
-
-        // Physical shadow shifts opposite to light / tilt & softens as logo lifts
-        const liftFactor = (5.2 - breathY) / 10.4; // 0..1
-        const shFarX = 5 - pointer.x * 18 * config.parallaxStrength;
-        const shFarY = 10 + liftFactor * 5 - pointer.y * 14 * config.parallaxStrength;
-        const shFarBlur = 11 + liftFactor * 5 + smoothAudio * 6;
-        shadowFar.style.transform = `translate3d(${shFarX.toFixed(2)}px, ${shFarY.toFixed(2)}px, -24px) scale(0.99)`;
-        shadowFar.style.filter = `blur(${shFarBlur.toFixed(1)}px)`;
-        shadowFar.style.opacity = (0.55 - liftFactor * 0.12).toFixed(3);
-
-        const shNearX = 2.5 - pointer.x * 7 * config.parallaxStrength;
-        const shNearY = 4.5 + liftFactor * 2 - pointer.y * 6 * config.parallaxStrength;
-        shadowNear.style.transform = `translate3d(${shNearX.toFixed(2)}px, ${shNearY.toFixed(2)}px, -10px)`;
-        shadowNear.style.filter = `blur(${(3.5 + liftFactor * 1.5).toFixed(1)}px)`;
-        shadowNear.style.opacity = (0.42 - liftFactor * 0.08).toFixed(3);
-
-        // Specular sheen position (combines gentle mouse reflection + periodic sweep)
-        const sheenX = sheenSweep > 0
-          ? -190 + sheenSweep * 420
-          : -40 + pointer.x * 75 * config.parallaxStrength;
-        sheenRect.setAttribute('x', sheenX.toFixed(1));
-
-        // Ambient halo subtle tracking
-        const haloScale = 1 + Math.sin(elapsed * 0.7) * 0.06 + smoothAudio * 0.25;
-        ambientHalo.style.transform = `translate3d(${(-pointer.x * 26).toFixed(1)}px, ${(-pointer.y * 20).toFixed(1)}px, 0) scale(${haloScale.toFixed(3)})`;
-
-        // Subtle HUD telemetry coordinates
-        if (config.showHud) {
-          const ax = (tiltY).toFixed(1).padStart(5, ' ');
-          const ay = (tiltX).toFixed(1).padStart(5, ' ');
-          hudCoords.textContent = `${ax}° · ${ay}°`;
-        }
-
-        // ---- Draw Canvas Background ----
-        ctx.clearRect(0, 0, width, height);
-        const pal = getCanvasPalette();
-
-        if (config.bgStyle === 'field') {
-          drawDotField(elapsed, pal);
-        } else if (config.bgStyle === 'silk') {
-          drawSilkLight(elapsed, pal);
-        } else if (config.bgStyle === 'orbit') {
-          drawOrbitRings(elapsed, pal);
-        }
-
-        drawAudioRing(elapsed, pal);
-        drawPulses(rawDt, pal);
-
-        requestAnimationFrame(tick);
+      function scheduleWeatherRefresh() {
+        if (weatherTimer) clearInterval(weatherTimer);
+        refreshLiveWeather();
+        weatherTimer = setInterval(refreshLiveWeather, 15 * 60 * 1000);
       }
 
       // ============================================================
-      // 9. Wallpaper Engine User Properties Bridge
+      // 6. Bottom 24-Hour Timeline Engine (Upward Ticks, Track Below)
       // ============================================================
+      const tickElements = [];
+
+      function buildTimelineTicks() {
+        timelineTicks.innerHTML = '';
+        tickElements.length = 0;
+        for (let h = 0; h <= 24; h++) {
+          const isMajor = h % 2 === 0;
+          const el = document.createElement('div');
+          el.className = 't-tick ' + (isMajor ? 'is-major' : 'is-minor');
+          el.style.left = ((h / 24) * 100).toFixed(6) + '%';
+
+          if (isMajor) {
+            const label = document.createElement('span');
+            label.className = 't-tick-label';
+            label.textContent = String(h);
+            el.appendChild(label);
+          }
+
+          const line = document.createElement('span');
+          line.className = 't-tick-line';
+          el.appendChild(line);
+
+          timelineTicks.appendChild(el);
+          tickElements.push({ hour: h, el });
+        }
+      }
+
+      function pad2(n) {
+        return n < 10 ? '0' + n : String(n);
+      }
+
+      let lastClockStr = '';
+      let lastDateStr = '';
+      let lastPassedHour = -1;
+
+      function updateTimeline() {
+        const now = new Date();
+        const yy = String(now.getFullYear()).slice(-2);
+        const dateStr = `${yy}.${pad2(now.getMonth() + 1)}.${pad2(now.getDate())}`;
+        if (dateStr !== lastDateStr) {
+          lastDateStr = dateStr;
+          dateLineEl.textContent = dateStr;
+        }
+
+        if (!config.showTimeline) return;
+        const h = now.getHours();
+        const m = now.getMinutes();
+        const s = now.getSeconds();
+        const ms = now.getMilliseconds();
+
+        const totalSec = h * 3600 + m * 60 + s + ms / 1000;
+        const pct = ((totalSec % 86400) / 86400) * 100;
+        const pctStr = pct.toFixed(4) + '%';
+
+        timelinePointer.style.left = pctStr;
+        timelineTrackPip.style.left = pctStr;
+        timelineProgress.style.width = pctStr;
+
+        const clockStr = config.timelineSeconds
+          ? `${pad2(h)}:${pad2(m)}:${pad2(s)}`
+          : `${pad2(h)}:${pad2(m)}`;
+        if (clockStr !== lastClockStr) {
+          lastClockStr = clockStr;
+          timelineClock.textContent = clockStr;
+        }
+
+        if (h !== lastPassedHour) {
+          lastPassedHour = h;
+          for (let i = 0; i < tickElements.length; i++) {
+            const item = tickElements[i];
+            item.el.classList.toggle('is-passed', item.hour <= h);
+          }
+        }
+      }
+
+      // ============================================================
+      // 5. Apply Config & Wallpaper Engine Bridge
+      // ============================================================
+      function applyConfig() {
+        root.style.setProperty('--text-color', TEXT_COLORS[textColorIdx]);
+        root.style.setProperty('--highlight-color', `rgba(217, 119, 87, ${config.highlightOpacity.toFixed(2)})`);
+        root.style.setProperty('--lockup-scale', String(config.lockupScale));
+        root.style.setProperty('--dots-scale', String(config.dotsScale));
+        root.style.setProperty('--dots-opacity', config.dotsOpacity.toFixed(2));
+        root.style.setProperty('--feed-opacity', config.feedOpacity.toFixed(2));
+        root.style.setProperty('--words-opacity', config.wordsOpacity.toFixed(2));
+        root.style.setProperty('--timeline-bottom', `${config.timelineBottom}vh`);
+
+        highlightBar.classList.toggle('is-hidden', !config.showHighlight);
+        blockCursor.classList.toggle('is-hidden', !config.showCursor);
+        cornerDotsWrap.classList.toggle('is-hidden', !config.showDots);
+        leftFeedWrap.classList.toggle('is-hidden', !config.showFeed);
+        floatingWordsLayer.classList.toggle('is-hidden', !config.showWords);
+        weatherLocDock.classList.toggle('is-hidden', !config.showWeather);
+        timelineDock.classList.toggle('is-hidden', !config.showTimeline);
+        renderLocationLabel();
+        lastClockStr = '';
+        updateTimeline();
+      }
+
       window.wallpaperPropertyListener = {
         applyUserProperties: function (props) {
-          if (props.theme_mode) config.theme = props.theme_mode.value;
-          if (props.bg_style) config.bgStyle = props.bg_style.value;
-          if (props.show_wordmark) config.showWordmark = Boolean(props.show_wordmark.value);
-          if (props.show_hud) config.showHud = Boolean(props.show_hud.value);
-          if (props.studio_subtitle && typeof props.studio_subtitle.value === 'string') {
-            config.subtitle = props.studio_subtitle.value;
+          let needDotsRebuild = false;
+          if (props.highlight_opacity) config.highlightOpacity = Number(props.highlight_opacity.value) / 100;
+          if (props.show_highlight) config.showHighlight = Boolean(props.show_highlight.value);
+          if (props.show_cursor) config.showCursor = Boolean(props.show_cursor.value);
+          if (props.hold_seconds) config.holdSeconds = Number(props.hold_seconds.value) || 5;
+          if (props.type_speed) {
+            const factor = 100 / Math.max(40, Number(props.type_speed.value) || 100);
+            config.typeMs = Math.round(135 * factor);
+            config.deleteMs = Math.round(95 * factor);
           }
-          if (props.parallax_strength) config.parallaxStrength = Number(props.parallax_strength.value) / 100;
-          if (props.logo_scale) config.logoScale = Number(props.logo_scale.value) / 100;
-          if (props.anim_speed) config.animSpeed = Number(props.anim_speed.value) / 100;
-          if (props.audio_reactive) config.audioReactive = Boolean(props.audio_reactive.value);
+          if (props.lockup_scale) config.lockupScale = Number(props.lockup_scale.value) / 100;
+
+          if (props.show_dots) config.showDots = Boolean(props.show_dots.value);
+          if (props.dots_grid) {
+            const [c, r] = String(props.dots_grid.value).split('x').map(Number);
+            if (c && r) { config.dotsCols = c; config.dotsRows = r; needDotsRebuild = true; }
+          }
+          if (props.dots_wind) config.dotsWind = Number(props.dots_wind.value) / 100;
+          if (props.dots_scale) { config.dotsScale = Number(props.dots_scale.value) / 100; needDotsRebuild = true; }
+          if (props.dots_opacity) config.dotsOpacity = Number(props.dots_opacity.value) / 100;
+
+          if (props.show_feed) config.showFeed = Boolean(props.show_feed.value);
+          if (props.feed_opacity) config.feedOpacity = Number(props.feed_opacity.value) / 100;
+          if (props.feed_speed) config.feedSpeed = Number(props.feed_speed.value) / 100;
+
+          if (props.show_words) config.showWords = Boolean(props.show_words.value);
+          if (props.words_opacity) config.wordsOpacity = Number(props.words_opacity.value) / 100;
+          if (props.words_speed) config.wordsSpeed = Number(props.words_speed.value) / 100;
+
+          let needWeatherRefresh = false;
+          if (props.show_weather) { config.showWeather = Boolean(props.show_weather.value); needWeatherRefresh = true; }
+          if (props.weather_province !== undefined) config.weatherProvince = String(props.weather_province.value);
+          if (props.weather_city !== undefined) { config.weatherCity = String(props.weather_city.value); needWeatherRefresh = true; }
+
+          if (props.show_timeline) config.showTimeline = Boolean(props.show_timeline.value);
+          if (props.timeline_seconds) config.timelineSeconds = Boolean(props.timeline_seconds.value);
+          if (props.timeline_bottom) config.timelineBottom = Number(props.timeline_bottom.value) / 10 || 6.2;
+
           applyConfig();
+          if (needDotsRebuild) setTimeout(resizeDots, 20);
+          if (needWeatherRefresh) refreshLiveWeather();
         }
       };
 
-      // ============================================================
-      // 10. Browser Preview Dock Controls
-      // ============================================================
-      document.querySelectorAll('[data-set-theme]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('[data-set-theme]').forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
-          config.theme = btn.getAttribute('data-set-theme');
-          applyConfig();
-        });
+      window.addEventListener('resize', () => {
+        resizeDots();
+        seedFeed();
+        buildFloatingWords();
       });
 
-      document.querySelectorAll('[data-set-bg]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('[data-set-bg]').forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
-          config.bgStyle = btn.getAttribute('data-set-bg');
-          applyConfig();
-        });
-      });
-
-      const btnHud = document.getElementById('btn-hud');
-      btnHud.addEventListener('click', () => {
-        config.showHud = !config.showHud;
-        btnHud.classList.toggle('active', config.showHud);
-        applyConfig();
-      });
-
-      document.getElementById('btn-pulse').addEventListener('click', () => {
-        triggerPulse(1.2);
-      });
-
-      // Initialize
+      buildTimelineTicks();
       applyConfig();
-      requestAnimationFrame(tick);
+      resizeDots();
+      cycleTime = 0.6;
+      seedFeed();
+      buildFloatingWords();
+      scheduleWeatherRefresh();
+      scheduleTypewriter();
+
+      let lastTs = performance.now();
+      let elapsed = 0;
+
+      function tickAll(now) {
+        const dt = Math.min(0.04, (now - lastTs) / 1000);
+        lastTs = now;
+        elapsed += dt;
+
+        updateTimeline();
+        tickDots(dt, elapsed);
+        tickFeed(dt);
+        tickFloatingWords(dt, elapsed);
+
+        requestAnimationFrame(tickAll);
+      }
+
+      requestAnimationFrame(tickAll);
     })();
   </script>
 </body>
